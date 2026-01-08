@@ -15,6 +15,7 @@ const Recieving = () => {
     const [currentDate, setCurrentDate] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });  
+    const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
     useEffect(() => {
         const now = new Date();
@@ -114,7 +115,7 @@ const Recieving = () => {
           ],
         };
 
-        const response = await fetch('https://ebazarapi.iffco.in/API', {
+        const response = await fetch(API_BASE_URL, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -210,7 +211,7 @@ const Recieving = () => {
               ],
             };
           
-            const response = await fetch('https://ebazarapi.iffco.in/API', {
+            const response = await fetch(API_BASE_URL, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',

@@ -15,6 +15,7 @@ const CheckAppUpdate = () => {
   const [visible, setVisible] = useState(false);
   const [updateType, setUpdateType] = useState('optional'); // force | optional
   const [storeUrl, setStoreUrl] = useState('');
+   const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
   const checkStoreUpdate = async () => {
     try {
@@ -27,7 +28,7 @@ const CheckAppUpdate = () => {
         inApiParameters: [],
         };
 
-        const response = await fetch('https://ebazarapi.iffco.in/API', {
+        const response = await fetch(API_BASE_URL, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -42,7 +43,7 @@ const CheckAppUpdate = () => {
 
         const result = await response.json();
         //console.log('installed Version:', installedVersionCode);
-        //console.log('API parsed response:', result);
+          //console.log('API parsed response:', result);
 
         // ✅ Extract data from output array
         const output = result.output;
@@ -54,9 +55,9 @@ const CheckAppUpdate = () => {
         const latestVersionCode = Number(output[0].LATEST_VERSION_CD);
         const minVersionCode = Number(output[0].MIN_VERSION_CD);
 
-          // console.log('API minVersionCode response:', minVersionCode);
-          //   console.log('API latestVersionCode response:', latestVersionCode);
-          //   console.log('API installedVersionCode response:', installedVersionCode);
+           //console.log('API minVersionCode response:', minVersionCode);
+             //console.log('API latestVersionCode response:', latestVersionCode);
+             //console.log('API installedVersionCode response:', installedVersionCode);
 
         const appId = Constants.expoConfig.android?.package;
         const playStoreUrl = `https://play.google.com/store/apps/details?id=${appId}`;

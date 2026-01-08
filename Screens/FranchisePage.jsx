@@ -107,7 +107,7 @@ const FranchisePage = () => {
             data.map(item => (
             <View key={item.FSC_CD}> 
               <View style={styles.buttonContainer}>  
-                <View style={{ padding: 5}}>
+                <View style={{ padding: 1}}>
                   <View style={styles.informationRow}>
                       <Text style={styles.partylabel}>Party Name : </Text>
                       <Text style={styles.partydetail}>{item.FSC_NAME}</Text>
@@ -131,7 +131,7 @@ const FranchisePage = () => {
                 </View>
 
                 <View style={[styles.buttonContainer, { marginLeft: 0}]}>  
-                  <View style={{ padding: 5}}>
+                  <View style={{ padding: 1}}>
                     <View style={styles.informationRow}>
                         <Text style={[styles.partylabel, { fontWeight: 700, letterspacing: 0.3 }]}>Party Balance(Rs.) : </Text>
                         <Text style={[styles.partydetail, { fontWeight: 700, letterspacing: 0.3 }]}>{formatIndianNumber(item.PARTY_BALANCE)}</Text>
@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     backgroundColor: '#ffffff',
-    //paddingVertical: 10,
     paddingHorizontal: 10,
+    paddingTop: 2,
   },  
   informationRow: {
     flexDirection: 'row',
@@ -292,17 +292,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',   
-  },
-  SectionHeading: {
-    fontSize: 15,
-    letterspacing: 0.3,
-    fontWeight: '500',
-    //color: '#36527d',
-    color: '#333',
-    marginBottom: 5,
-    textAlign: 'left', 
-    fontfamily: 'sans-serif',
-  },
+  }, 
   text: {
     fontSize: 15,
     fontWeight: 400,
@@ -318,51 +308,36 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3, 
     borderRadius: 50,
     borderWidth: 1, 
-    borderColor: '#dfdddd',
+    borderColor: '#eeeeeeff',
   },
   line: {
     position: 'absolute',
-    width: '80%',
+    width: '100%',
     height: 1,
-    backgroundColor: '#dfdddd',
-    //backgroundColor: '#ffc638',
+    backgroundColor: '#eeeeeeff',
     bottom: 10, // Adjust distance from text
   },
-   
-  line1: {
-    width: '14%', 
-    height: 1, 
-    backgroundColor: '#dfdddd', 
-    marginRight: 8,
-    marginLeft: 8,
-  }, 
-  line3: {
-    width: '35%', 
-    height: 1, 
-    backgroundColor: '#dfdddd', 
-    marginRight: 8,
-    marginLeft: 8,
-  }, 
   containerbutton: {    
     alignItems: 'center',
     width: '25%',   
     justifyContent: 'flex-start',
+    marginVertical: 5,
   },
   buttonContainer: {
     flexDirection: 'row',
     width: '100%',
-    marginTop: 0, 
+    marginBottom: 5, 
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 13,
     borderWidth: 1, 
-    borderColor: '#dfdddd', 
+    //borderColor: '#5a8ed1', 
+    borderColor: '#eeeeeeff', 
     backgroundColor: '#ffffff',
-    marginBottom: 10,
   }, 
   buttonText: {
     textAlign: 'center',
-    color: '#333',   
+    color: '#424242',   
     fontSize: 13,
     letterspacing: 0.3,
     fontWeight: '400',

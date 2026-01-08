@@ -102,8 +102,8 @@ const ODHistory = () => {
     const RenderItemComponent = React.memo(({ item }) => (        
       <View style={styles.row}>
         <Text style={[styles.cell, { flex: 0.5, textAlign: 'center' }]}>{item.SNO || 'No data'}</Text>         
-        <Text style={[styles.cell, { flex: 1.6, textAlign: 'left' }]}>{formatDateDDMMYY(item.OD_DATE) || 'No data'}</Text>         
-        <Text style={[styles.cell, { flex: 1.2, textAlign: 'right' }]}>{item.OD_FROM_TIME || 'No data'}</Text>       
+        <Text style={[styles.cell, { flex: 1.0, textAlign: 'left' }]}>{formatDateDDMMYY(item.OD_DATE) || 'No data'}</Text>         
+        <Text style={[styles.cell, { flex: 1.0, textAlign: 'right' }]}>{item.OD_FROM_TIME || 'No data'}</Text>       
         <Text style={[styles.cell, { flex: 1, textAlign: 'right' }]}>{item.OD_TO_TIME || 'No data'}</Text> 
         <Text style={[styles.cell, { flex: 2.1, textAlign: 'left' }]}>{item.OD_TYPE || 'No data'}</Text>                    
       </View>        
@@ -130,8 +130,8 @@ const ODHistory = () => {
       
         <View style={styles.header}>                           
             <Text style={[styles.headerText, { flex: 0.6, textAlign: 'center' }]}>S.No</Text>
-            <Text style={[styles.headerText, { flex: 1.6, textAlign: 'center' }]}>Date</Text>
-            <Text style={[styles.headerText, { flex: 1.2, textAlign: 'center' }]}>From Time</Text>
+            <Text style={[styles.headerText, { flex: 1.0, textAlign: 'center' }]}>Date</Text>
+            <Text style={[styles.headerText, { flex: 1.0, textAlign: 'center' }]}>From Time</Text>
             <Text style={[styles.headerText, { flex: 1, textAlign: 'center' }]}>To Time</Text>
             <Text style={[styles.headerText, { flex: 2, textAlign: 'center' }]}>Reason</Text>
         </View>
@@ -162,7 +162,7 @@ const ODHistory = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        padding: 5,
+        padding: 2,
         backgroundColor: '#ffffff',
       },
   tableHeader: { flexDirection: 'row', backgroundColor: '#f0f0f0', padding: 8 },

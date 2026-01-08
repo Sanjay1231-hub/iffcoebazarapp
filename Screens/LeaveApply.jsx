@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import LeaveApplyDayPicker from '../Component/LeaveApplyDayPicker';
 import LeavePurpose from '../Component/LeavePurpose';
@@ -17,10 +17,22 @@ const LeaveApply = () => {
   const [loading, setLoading] = useState(true);
   const [leaveType, setLeaveType] = useState('');
   const [leavePurpose, setLeavePurpose] = useState('');
-  const [submitting, setSubmitting] = useState(false); // New loading state for submission
+  //const [submitting, setSubmitting] = useState(false); // New loading state for submission
   const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
+  const [refreshing, setRefreshing] = useState(false);
+   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigation = useNavigation();
+
+  const onRefresh = () => {
+    setRefreshing(true);
+
+    // Simulate API call / reload data
+    resetForm();
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 2000);
+  };
   
 
   const resetForm = () => {
@@ -112,87 +124,91 @@ const LeaveApply = () => {
   };
 
   const handleSubmit = async () => {
-    if (!fromDate) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please select a From Date.", type: "warning" });
-      return;
-    }
-    
-    if (!toDate) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please select a To Date.", type: "warning" });
-      return;
-    }
-    
-    if (!leavePurpose) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please select a leave purpose.", type: "warning" });
-      return;
-    }   
-
-    if (!leaveType) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please select a leave type.", type: "warning" });
-      return;
-    }   
-    
-    if (!reason) {
-      setAlert({ visible: true, title: "Validation Error", message: "Reason cannot be left blank.", type: "warning" });
-      return;
-    }
-    
-    
-    if (toDate < fromDate) {
-      setAlert({ visible: true, title: "Validation Error", message: "To Date must be more than From Date.", type: "warning" });
-      return;
-    }
-
-    setSubmitting(true); // Start loading
-
-    const loggedUser = await AsyncStorage.getItem('username');
-    if (!loggedUser) {
-      //Alert.alert('Error', 'No user found');
-      setAlert({ visible: true, title: "Error", message: "No User found.", type: "error" });
-      setSubmitting(false); // End loading
-      return;
-    }
-
-    const requestData = {
-      inApiParameters: [
-        { label: 'P_APPLICANT_PNO', value: loggedUser },
-        { label: 'P_LEAVE_FROM_TIME', value: formatDate(fromDate) },
-        { label: 'P_LEAVE_TO_TIME', value: formatDate(toDate) },
-        { label: 'P_HALF_FULL', value: leaveType },
-        { label: 'P_APPLICANT_REMARK', value: reason },        
-        { label: 'P_LEAVE_PURPOSE', value: leavePurpose },
-        { label: 'P_SOURCE', value: "MOB_APP" },
-      ],
-      apiId: '21',
-      token: 'IEBL0001',      
-    };
-
-    //console.log("Leae Apply submitg data",requestData);
-    
+      // 🔒 Prevent multiple clicks
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'ReactNativeApp/1.0',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(requestData),
-      });
+        if (!fromDate) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select a From Date.", type: "warning" });
+          return;
+        }
+        
+        if (!toDate) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select a To Date.", type: "warning" });
+          return;
+        }
+        
+        if (!leavePurpose) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select a leave purpose.", type: "warning" });
+          return;
+        }   
+
+        if (!leaveType) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select a leave type.", type: "warning" });
+          return;
+        }   
+        
+        if (!reason) {
+          setAlert({ visible: true, title: "Validation Error", message: "Reason cannot be left blank.", type: "warning" });
+          return;
+        }
+        
+        
+        if (toDate < fromDate) {
+          setAlert({ visible: true, title: "Validation Error", message: "To Date must be more than From Date.", type: "warning" });
+          return;
+        }
+
+        //setSubmitting(true); // Start loading
+
+        const loggedUser = await AsyncStorage.getItem('username');
+        if (!loggedUser) {
+          //Alert.alert('Error', 'No user found');
+          setAlert({ visible: true, title: "Error", message: "No User found.", type: "error" });
+          //setSubmitting(false); // End loading
+          return;
+        }
+
+        const requestData = {
+          inApiParameters: [
+            { label: 'P_APPLICANT_PNO', value: loggedUser },
+            { label: 'P_LEAVE_FROM_TIME', value: formatDate(fromDate) },
+            { label: 'P_LEAVE_TO_TIME', value: formatDate(toDate) },
+            { label: 'P_HALF_FULL', value: leaveType },
+            { label: 'P_APPLICANT_REMARK', value: reason },        
+            { label: 'P_LEAVE_PURPOSE', value: leavePurpose },
+            { label: 'P_SOURCE', value: "MOB_APP" },
+          ],
+          apiId: '21',
+          token: 'IEBL0001',      
+        };
+
+        //console.log("Leae Apply submitg data",requestData);
+      
     
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
-      }
+        const response = await fetch('https://ebazarapi.iffco.in/API', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'ReactNativeApp/1.0',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(requestData),
+        });
+      
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
+        }
+      
+        setAlert({
+          visible: true,
+          title: "Success",
+          message: "Your Leave has been applied successfully!",
+          type: "success",
+        });
     
-      setAlert({
-        visible: true,
-        title: "Success",
-        message: "Your Leave has been applied successfully!",
-        type: "success",
-      });
-    
-      resetForm();
+        resetForm();
     } catch (error) {
       setAlert({
         visible: true,
@@ -201,7 +217,8 @@ const LeaveApply = () => {
         type: "error",
       });
     } finally {
-      setSubmitting(false); // End loading
+      //setSubmitting(false); // End loading
+      setIsSubmitting(false);
     }
     
   };
@@ -227,7 +244,9 @@ const LeaveApply = () => {
   
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+   <ScrollView contentContainerStyle={styles.container} refreshControl={
+           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+         }>
       {loading ? (
        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ transform: [{ scale: 0.6 }] }}>
@@ -299,16 +318,29 @@ const LeaveApply = () => {
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity 
-              style={[styles.submitButton, submitting && styles.buttonDisabled]} 
+            {/* <TouchableOpacity 
+              style={[styles.submitButton, isSubmitting && styles.buttonDisabled]} 
               onPress={handleSubmit} 
-              disabled={submitting}
+              disabled={isSubmitting}
             >
-              {submitting ? (
+              {isSubmitting ? (
                 <ActivityIndicator color="#fff" />
               ) : (
                 <Text style={styles.submitText}>Submit</Text>
               )}
+            </TouchableOpacity> */}
+
+             <TouchableOpacity
+                style={[
+                    styles.submitButton,
+                    isSubmitting && styles.buttonDisabled
+                ]}
+                onPress={handleSubmit}
+                disabled={isSubmitting}
+                >
+                <Text style={styles.submitText}>
+                    {isSubmitting ? "Submiting..." : "Submit"}
+                </Text>
             </TouchableOpacity>
           </View>
         </>

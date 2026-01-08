@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, Alert, TextInput, Image } from 'react-native';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, ScrollView , TextInput, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AlertWithIcon from '../../Component/AlertWithIcon';
 
@@ -167,10 +167,10 @@ function StoreMaster() {
 
 const styles = StyleSheet.create({
     container: {
-        flexGrow: 1,
-        justifyContent: 'flex-start',
+        flex: 1,
         backgroundColor: '#ffffff',
-        padding: 3,
+        paddingHorizontal: 3,
+        paddingTop: 3,
       },
      
       dashboardcontainer: {
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#ffffff',
         borderRadius: 3,
         paddingHorizontal: 10,
-        marginBottom: 5,
+        marginBottom: 3,
         borderWidth: 1,
         borderColor: '#ccc',
       },
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
           //paddingHorizontal: 6,
           minHeight: 40,           // ✅ NOT height
           textAlignVertical: 'center',
-          fontFamily: 'sans-serif',
+          paddingVertical: 8,
       },
       Searchbtn: {
         marginLeft: 15,        
@@ -226,17 +226,13 @@ const styles = StyleSheet.create({
         zIndex: 1,
       },
       header: {
-         flexGrow: 0, // This makes the FlatList take the available space
-        width: '100%',
         flexDirection: 'row',
         backgroundColor: '#6c80ad',
-        //backgroundColor: '#1668b4ff',
       },
       headerCell: {
         flex: 1,
         textAlign: 'center',
         fontSize: 14,
-        letterSpacing: 0.3,
         color: '#fff',
         paddingVertical: 3,
         borderRightWidth: 1,
@@ -252,7 +248,7 @@ const styles = StyleSheet.create({
       },
       flatList: {
         flex: 1,
-        maxHeight: 600,
+       // maxHeight: 600,
       },
       footer: {
         flexDirection: "row",

@@ -6,6 +6,7 @@ import { Ionicons, AntDesign } from '@expo/vector-icons';
 import AlertWithIcon from '../Component/AlertWithIcon';
 import { useNavigation } from '@react-navigation/native';
 
+
 export default function Invoicing() {
     const data = new Array(1).fill(null).map((_, index) => `Item ${index}`);
     // State to manage the rows and their data
@@ -42,10 +43,11 @@ export default function Invoicing() {
     const [orderId, setOrderId] = useState(null); // State to store orderId
     const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
     const [sendWhatsapp, setSendWhatsapp] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
-      const navigation = useNavigation();
+    const navigation = useNavigation();    
 
     // Fetch Order ID from API on page load
     const fetchOrderId = async () => {
@@ -523,74 +525,76 @@ export default function Invoicing() {
         return ((parseFloat(qty) || 0) * parseFloat(rate)).toFixed(2);
     };
 
-
     const handleSubmit = async () => {
-        // Retrieve stored values from AsyncStorage        
-        const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
-        const loggedState = await AsyncStorage.getItem('stateCd');
-        const loggedEmpPno = await AsyncStorage.getItem('empPno');
-        // Validation function
-        const isValid = (value) => value !== null && value !== undefined && value !== '';
-        let validationFailed = false; // Flag to track validation failure
+        // 🔒 Prevent multiple clicks
+        if (isSubmitting) return;
+        setIsSubmitting(true);
 
-        for (let row of rows) {
-            if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
-                !isValid(row.rate) || !isValid(row.rateId) || !isValid(loggedState) || 
-                !isValid(loggedInEmpStore)) {
-                
-                setAlert({ 
-                    visible: true, 
-                    title: "Validation Error", 
-                    message: "One or more required fields are missing or invalid.", 
-                    type: "warning" 
-                });
+        try {
+            // 🔹 Get stored values
+            const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+            const loggedState = await AsyncStorage.getItem('stateCd');
+            const loggedEmpPno = await AsyncStorage.getItem('empPno');
 
-                validationFailed = true;
-                break; // Exit loop immediately when validation fails
+            const isValid = (value) =>
+            value !== null && value !== undefined && value !== '';
+
+            /* ================= VALIDATION ================= */
+            for (let row of rows) {
+                if (
+                    !isValid(row.productcode) ||
+                    !isValid(row.qty) ||
+                    !isValid(row.bagcode) ||
+                    !isValid(row.rate) ||
+                    !isValid(row.rateId) ||
+                    !isValid(loggedState) ||
+                    !isValid(loggedInEmpStore)
+                ) {
+                    setAlert({
+                    visible: true,
+                    title: "Validation Error",
+                    message: "One or more required fields are missing or invalid.",
+                    type: "warning",
+                    });
+                    return;
+                }
+
+                // ✅ Batch validation
+                if (row.batchReq === 'Y' && !isValid(row.batch)) {
+                    setAlert({
+                    visible: true,
+                    title: "Validation Error",
+                    message: "Batch is required for the selected product.",
+                    type: "warning",
+                    });
+                    return;
+                }
             }
 
-            // ✅ Check batch requirement validation
-            if (row.batchReq === 'Y' && !isValid(row.batch)) {
-                setAlert({ 
-                    visible: true, 
-                    title: "Validation Error", 
-                    message: "Batch is required for selected product.", 
-                    type: "warning" 
-                });
+            /* ================= API SUBMISSION ================= */
+            for (let row of rows) {
+                const dataToSubmit = [
+                    { label: "P_ORDER_ID", value: orderId },
+                    { label: "P_PRODUCTCODE", value: row.productcode },
+                    { label: "P_QUANTITY", value: row.qty },
+                    { label: "P_PACKING", value: row.bagcode },
+                    { label: "P_PRODUNITPRICE", value: row.rate },
+                    { label: "P_RATE_ID", value: row.rateId },
+                    { label: "P_PAY_TYPE", value: "C" },
+                    { label: "P_STATE_CD", value: loggedState },
+                    { label: "P_FSC_CD", value: loggedInEmpStore },
+                    { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },
+                    { label: "P_CUST_ID", value: selectedCustId || "" },
+                    { label: "P_PNO", value: loggedEmpPno || "" },
+                ];
 
-                validationFailed = true;
-                break; // Exit loop immediately when batch validation fails
-            }
-        }
+                const postData = {
+                    inApiParameters: dataToSubmit,
+                    token: 'IEBL0001',
+                    apiId: '33',
+                };
+                //console.log("posted data is", postData)
 
-        if (validationFailed) return; // Stop execution if validation failed
-
-        // Continue with API submission if validation passed
-        for (let row of rows) {
-            const dataToSubmit = [
-                { label: "P_ORDER_ID", value: orderId },
-                { label: "P_PRODUCTCODE", value: row.productcode },
-                { label: "P_QUANTITY", value: row.qty },
-                { label: "P_PACKING", value: row.bagcode },
-                { label: "P_PRODUNITPRICE", value: row.rate },
-                { label: "P_RATE_ID", value: row.rateId },
-                { label: "P_PAY_TYPE", value: "C" },
-                { label: "P_STATE_CD", value: loggedState },
-                { label: "P_FSC_CD", value: loggedInEmpStore },
-                { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },// Send empty string if empty
-                { label: "P_CUST_ID", value: selectedCustId },// Send empty string if empty
-                { label: "P_PNO", value: loggedEmpPno },// Send empty string if empty
-            ];
-            
-            const postData = {
-                inApiParameters: dataToSubmit,
-                token: 'IEBL0001',
-                apiId: '33'                       
-            };
-
-            // console.log("List of products to submit:", dataToSubmit);
-
-            try {
                 const response = await fetch('https://ebazarapi.iffco.in/API', {
                     method: 'POST',
                     headers: {
@@ -604,98 +608,271 @@ export default function Invoicing() {
                 const responseText = await response.text();
 
                 if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
+                    throw new Error(`HTTP ${response.status}`);
                 }
 
                 let result;
                 try {
-                result = JSON.parse(responseText);
-                //console.log("Parsed API result:", result);
-                } catch (parseError) {
-                //console.error('Error parsing server response:', parseError);
-                setAlert({
+                    result = JSON.parse(responseText);
+                } catch {
+                    setAlert({
                     visible: true,
                     title: "Error",
                     message: "Failed to parse server response.",
                     type: "error",
+                    });
+                    return;
+                }
+
+                const outVal = result.output?.OUT_PARAM_1?.toString().trim();
+
+                if (!outVal) {
+                    setAlert({
+                    visible: true,
+                    title: "Error",
+                    message: "Unexpected server response.",
+                    type: "error",
+                    });
+                    return;
+                }
+
+                if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+                    setAlert({
+                    visible: true,
+                    title: "Warning",
+                    message: outVal,
+                    type: "warning",
+                    });
+                    return;
+                }
+
+                // ✅ Success message (shown once)
+                setAlert({
+                    visible: true,
+                    title: "Success",
+                    message: outVal,
+                    type: "success",
                 });
-                return;
-                }
-                //const responseData = result.output;
-                const outParam = result.output?.OUT_PARAM_1;
-          
-                if (outParam) {                    
-                    const outVal = outParam.toString().trim();
-                    if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
-                        // Oracle error → show warning
-                        setAlert({
-                        visible: true,
-                        title: "Warning",
-                        message: outVal, // remove "Error:" prefix if present
-                        type: "warning",
-                        });
-                    } else {
-                        // Success case
-                        setAlert({
-                        visible: true,
-                        title: "Success",
-                        message: outVal,
-                        type: "success",
-                        });
-                    }
-                    //setAlert({ visible: true, title: "Success", message: responseData?.OUT_PARAM_1, type: "success" });
-                    // Reset customer selection
-                    setSelectedCname('');
-                    setSelectedCustId('');
-                    setSelectedCustPhone('');
-                    setSelectedCustState('');
-                    setPaymentMethod('');
-                    setShowList(false);
-                    setSendWhatsapp(false);
-                    setSearchQuery('');
-                    setSearchPrdQuery('');
-
-                    // Reset rows after successful submission
-                    setRows(prevRows => 
-                        prevRows.map(row => ({
-                            ...row,
-                            prdname: '',
-                            productcode: '',
-                            bagcode: '',
-                            rate: '',
-                            rateId: '',
-                            qty: '',
-                            batch: '',
-                            value: '',
-                            batchReq: ''
-                        }))
-                    );
-
-                } else {
-                setAlert({ visible: true, title: "Error", message: "Unexpected server response.", type: "error" });
-                }
-                //console.log("invoices saved successfully.");
-                
-            } catch (error) {
-                //console.error('Error saving data:', error);
-                setAlert({ visible: true, title: "Error", message: `There was an error saving a invoices: ${error.message}`, type: "error" });
-            } finally {
-                setLoading(false);
             }
-        }      
-        //console.log(sendWhatsapp)
-        
-        // 2️⃣ Call WhatsApp API ONLY if checked
-        if (sendWhatsapp) {
-            await sendWhatsappInvoice();
-        }
-        // // Optional: small delay so user sees success message
-        // setTimeout(() => {
-        //     navigation.goBack(); // ⬅️ Same as header back arrow
-        // }, 800);
 
+            /* ================= RESET UI AFTER SUCCESS ================= */
+            setSelectedCname('');
+            setSelectedCustId('');
+            setSelectedCustPhone('');
+            setSelectedCustState('');
+            setPaymentMethod('');
+            setShowList(false);
+            setSendWhatsapp(false);
+            setSearchQuery('');
+            setSearchPrdQuery('');
+
+            setRows(prevRows =>
+                prevRows.map(row => ({
+                    ...row,
+                    prdname: '',
+                    productcode: '',
+                    bagcode: '',
+                    rate: '',
+                    rateId: '',
+                    qty: '',
+                    batch: '',
+                    value: '',
+                    batchReq: ''
+                }))
+            );
+
+            /* ================= WHATSAPP ================= */
+            if (sendWhatsapp) {
+            await sendWhatsappInvoice();
+            }
+
+        } catch (error) {
+            setAlert({
+            visible: true,
+            title: "Error",
+            message: `There was an error saving invoices: ${error.message}`,
+            type: "error",
+            });
+        } finally {
+            // 🔓 Re-enable Save button
+            setIsSubmitting(false);
+        }
     };
+
+
+
+    // const handleSubmit = async () => {
+    //     // Retrieve stored values from AsyncStorage        
+    //     const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+    //     const loggedState = await AsyncStorage.getItem('stateCd');
+    //     const loggedEmpPno = await AsyncStorage.getItem('empPno');
+    //     // Validation function
+    //     const isValid = (value) => value !== null && value !== undefined && value !== '';
+    //     let validationFailed = false; // Flag to track validation failure
+
+    //     for (let row of rows) {
+    //         if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
+    //             !isValid(row.rate) || !isValid(row.rateId) || !isValid(loggedState) || 
+    //             !isValid(loggedInEmpStore)) {
+                
+    //             setAlert({ 
+    //                 visible: true, 
+    //                 title: "Validation Error", 
+    //                 message: "One or more required fields are missing or invalid.", 
+    //                 type: "warning" 
+    //             });
+
+    //             validationFailed = true;
+    //             break; // Exit loop immediately when validation fails
+    //         }
+
+    //         // ✅ Check batch requirement validation
+    //         if (row.batchReq === 'Y' && !isValid(row.batch)) {
+    //             setAlert({ 
+    //                 visible: true, 
+    //                 title: "Validation Error", 
+    //                 message: "Batch is required for selected product.", 
+    //                 type: "warning" 
+    //             });
+
+    //             validationFailed = true;
+    //             break; // Exit loop immediately when batch validation fails
+    //         }
+    //     }
+
+    //     if (validationFailed) return; // Stop execution if validation failed
+
+    //     // Continue with API submission if validation passed
+    //     for (let row of rows) {
+    //         const dataToSubmit = [
+    //             { label: "P_ORDER_ID", value: orderId },
+    //             { label: "P_PRODUCTCODE", value: row.productcode },
+    //             { label: "P_QUANTITY", value: row.qty },
+    //             { label: "P_PACKING", value: row.bagcode },
+    //             { label: "P_PRODUNITPRICE", value: row.rate },
+    //             { label: "P_RATE_ID", value: row.rateId },
+    //             { label: "P_PAY_TYPE", value: "C" },
+    //             { label: "P_STATE_CD", value: loggedState },
+    //             { label: "P_FSC_CD", value: loggedInEmpStore },
+    //             { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },// Send empty string if empty
+    //             { label: "P_CUST_ID", value: selectedCustId },// Send empty string if empty
+    //             { label: "P_PNO", value: loggedEmpPno },// Send empty string if empty
+    //         ];
+            
+    //         const postData = {
+    //             inApiParameters: dataToSubmit,
+    //             token: 'IEBL0001',
+    //             apiId: '33'                       
+    //         };
+
+    //         // console.log("List of products to submit:", dataToSubmit);
+
+    //         try {
+    //             const response = await fetch('https://ebazarapi.iffco.in/API', {
+    //                 method: 'POST',
+    //                 headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'User-Agent': 'ReactNativeApp/1.0',
+    //                 'Accept': 'application/json',
+    //                 },
+    //                 body: JSON.stringify(postData),
+    //             });
+
+    //             const responseText = await response.text();
+
+    //             if (!response.ok) {
+    //                 const errorData = await response.json();
+    //                 throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
+    //             }
+
+    //             let result;
+    //             try {
+    //             result = JSON.parse(responseText);
+    //             //console.log("Parsed API result:", result);
+    //             } catch (parseError) {
+    //             //console.error('Error parsing server response:', parseError);
+    //             setAlert({
+    //                 visible: true,
+    //                 title: "Error",
+    //                 message: "Failed to parse server response.",
+    //                 type: "error",
+    //             });
+    //             return;
+    //             }
+    //             //const responseData = result.output;
+    //             const outParam = result.output?.OUT_PARAM_1;
+          
+    //             if (outParam) {                    
+    //                 const outVal = outParam.toString().trim();
+    //                 if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+    //                     // Oracle error → show warning
+    //                     setAlert({
+    //                     visible: true,
+    //                     title: "Warning",
+    //                     message: outVal, // remove "Error:" prefix if present
+    //                     type: "warning",
+    //                     });
+    //                 } else {
+    //                     // Success case
+    //                     setAlert({
+    //                     visible: true,
+    //                     title: "Success",
+    //                     message: outVal,
+    //                     type: "success",
+    //                     });
+    //                 }
+    //                 //setAlert({ visible: true, title: "Success", message: responseData?.OUT_PARAM_1, type: "success" });
+    //                 // Reset customer selection
+    //                 setSelectedCname('');
+    //                 setSelectedCustId('');
+    //                 setSelectedCustPhone('');
+    //                 setSelectedCustState('');
+    //                 setPaymentMethod('');
+    //                 setShowList(false);
+    //                 setSendWhatsapp(false);
+    //                 setSearchQuery('');
+    //                 setSearchPrdQuery('');
+
+    //                 // Reset rows after successful submission
+    //                 setRows(prevRows => 
+    //                     prevRows.map(row => ({
+    //                         ...row,
+    //                         prdname: '',
+    //                         productcode: '',
+    //                         bagcode: '',
+    //                         rate: '',
+    //                         rateId: '',
+    //                         qty: '',
+    //                         batch: '',
+    //                         value: '',
+    //                         batchReq: ''
+    //                     }))
+    //                 );
+
+    //             } else {
+    //             setAlert({ visible: true, title: "Error", message: "Unexpected server response.", type: "error" });
+    //             }
+    //             //console.log("invoices saved successfully.");
+                
+    //         } catch (error) {
+    //             //console.error('Error saving data:', error);
+    //             setAlert({ visible: true, title: "Error", message: `There was an error saving a invoices: ${error.message}`, type: "error" });
+    //         } finally {
+    //             setLoading(false);
+    //         }
+    //     }      
+    //     //console.log(sendWhatsapp)
+        
+    //     // 2️⃣ Call WhatsApp API ONLY if checked
+    //     if (sendWhatsapp) {
+    //         await sendWhatsappInvoice();
+    //     }
+    //     // // Optional: small delay so user sees success message
+    //     // setTimeout(() => {
+    //     //     navigation.goBack(); // ⬅️ Same as header back arrow
+    //     // }, 800);
+
+    // };
 
     const sendWhatsappInvoice = async () => {
         // console.log("whatsapp message sent");
@@ -1005,7 +1182,7 @@ export default function Invoicing() {
                                     <Ionicons name="search" size={20} color="white" />                                   
                                 </TouchableOpacity>
                                 <TextInput
-                                    style={[styles.input, { width: '100%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 37, marginLeft: -28}]}
+                                    style={[styles.input, { width: '98%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 37, marginLeft: -28}]}
                                     placeholder="--Select Product--"
                                     value={item.prdname}
                                     placeholderTextColor="#a3a3a3"
@@ -1662,9 +1839,22 @@ export default function Invoicing() {
         </TouchableOpacity>
 
                    
-        <TouchableOpacity style={styles.saveButton} onPress={handleSubmit}>       
+        {/* <TouchableOpacity style={styles.saveButton} onPress={handleSubmit}>       
             <Text style={styles.saveButtonText}>Save Invoice</Text>
-        </TouchableOpacity> 
+        </TouchableOpacity>  */}
+        <TouchableOpacity
+            style={[
+                styles.saveButton,
+                isSubmitting && styles.saveButtonDisabled
+            ]}
+            onPress={handleSubmit}
+            disabled={isSubmitting}
+            >
+            <Text style={styles.saveButtonText}>
+                {isSubmitting ? "Saving..." : "Save Invoice"}
+            </Text>
+        </TouchableOpacity>
+
         {/* Reusable Custom Alert */}
       <AlertWithIcon
         visible={alert.visible}
@@ -2024,6 +2214,10 @@ const styles = StyleSheet.create({
         fontWeight: '500',
         fontFamily: 'sans-serif',
         letterSpacing: 0.3,
+    },
+    saveButtonDisabled: {
+        backgroundColor: '#aaa',
+        opacity: 0.6,
     },
     totalContainer: {        
         flexDirection: 'row',        

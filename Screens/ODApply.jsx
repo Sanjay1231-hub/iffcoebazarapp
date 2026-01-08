@@ -18,6 +18,7 @@ const ODApply = () => {
   const [message, setMessage] = useState('');
   const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
   const [refreshing, setRefreshing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigation = useNavigation();
 
@@ -142,38 +143,42 @@ const formatTime = (text, setter) => {
 };
 
   const handleSubmit = async () => {
-    if (!reason) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please enter a Remarks for your leave.", type: "warning" });
-      return;
-    }
-    if (!isValidTimeFormat(fromTime)) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please enter a valid From Time in HH.MM format (00.00).", type: "warning" });
-      return;
-    }
-    if (!isValidTimeFormat(toTime)) {
-      setAlert({ visible: true, title: "Validation Error", message: "Please enter a valid To Time in HH.MM format (00.00).", type: "warning" });
-      return;
-    }
-    if (leaveType === '') {
-      setAlert({ visible: true, title: "Validation Error", message: "Please select a valid leave type option.", type: "warning" });
-      return;
-    }  
-    const loggedUser = await AsyncStorage.getItem('username');   
-    const requestData = {
-      token: 'IEBL0001',
-      apiId: '19',
-      inApiParameters: [
-        { label: 'P_PERSONAL_NO', value: loggedUser },
-        { label: 'P_APPLICANT_REMARK', value: reason },
-        { label: 'P_OD_DATE', value: formatDate(selectedDate) },
-        { label: 'P_OD_FROM_TIME', value: fromTime },
-        { label: 'P_OD_TO_TIME', value: toTime },
-        { label: 'P_OD_TYPE', value: leaveType },
-        { label: 'P_SOURCE', value: "MOB_APP" },
-      ],
-    };    
-    
+    // 🔒 Prevent multiple clicks
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
+
+      if (!reason) {
+        setAlert({ visible: true, title: "Validation Error", message: "Please enter a Remarks for your leave.", type: "warning" });
+        return;
+      }
+      if (!isValidTimeFormat(fromTime)) {
+        setAlert({ visible: true, title: "Validation Error", message: "Please enter a valid From Time in HH.MM format (00.00).", type: "warning" });
+        return;
+      }
+      if (!isValidTimeFormat(toTime)) {
+        setAlert({ visible: true, title: "Validation Error", message: "Please enter a valid To Time in HH.MM format (00.00).", type: "warning" });
+        return;
+      }
+      if (leaveType === '') {
+        setAlert({ visible: true, title: "Validation Error", message: "Please select a valid leave type option.", type: "warning" });
+        return;
+      }  
+      const loggedUser = await AsyncStorage.getItem('username');   
+      const requestData = {
+        token: 'IEBL0001',
+        apiId: '19',
+        inApiParameters: [
+          { label: 'P_PERSONAL_NO', value: loggedUser },
+          { label: 'P_APPLICANT_REMARK', value: reason },
+          { label: 'P_OD_DATE', value: formatDate(selectedDate) },
+          { label: 'P_OD_FROM_TIME', value: fromTime },
+          { label: 'P_OD_TO_TIME', value: toTime },
+          { label: 'P_OD_TYPE', value: leaveType },
+          { label: 'P_SOURCE', value: "MOB_APP" },
+        ],
+      };      
+   
       const response = await fetch('https://ebazarapi.iffco.in/API', {
         method: 'POST',
         headers: {
@@ -187,13 +192,16 @@ const formatTime = (text, setter) => {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }    
-      const data = await response.json();
+      //const data = await response.json();
       setAlert({ visible: true, title: "Success", message: "Your OD has been applied successfully!", type: "success" });
     
       resetForm();
     } catch (error) {
       //console.error('Error fetching data:', error);
       setAlert({ visible: true, title: "Error fetching data", message: error.message, type: "error" });
+    } finally {
+        // 🔓 Re-enable Save button
+        setIsSubmitting(false);
     }    
   };
 
@@ -221,31 +229,6 @@ return (
           <Text style={styles.odText}> OD History</Text>
         </TouchableOpacity>
       </View>
-     
-
-      {/* {Platform.OS === 'web' ? (
-      <input
-        type="date"
-        onChange={(e) => {
-          const date = new Date(e.target.value);
-          setSelectedDate(date);
-          handleDateChange(null, date); // Call handleDateChange with the selected date
-        }}
-        style={styles.webDateInput}
-      />
-      ) : (
-      <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.dateButton}>
-        <Text style={styles.dateText}>{formatDate(selectedDate)}</Text>
-      </TouchableOpacity>
-      )}
-      {showDatePicker && Platform.OS !== 'web' && (
-      <DateTimePicker
-        value={selectedDate || new Date()}
-        mode="date"
-        display="default"
-        onChange={handleDateChange}
-      />
-    )} */}
 
     <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.dateButton}>
         <Text style={styles.dateText}>{formatDate(selectedDate)}</Text>
@@ -332,9 +315,23 @@ return (
       />
 
       <View style={styles.buttonContainer}>
-        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-          <Text style={styles.submitText}>Submit</Text>
-        </TouchableOpacity>      
+        {/* <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}  disabled={isSubmitting}>
+          <Text style={styles.submitText}>
+             {isSubmitting ? "Submiting..." : "Submit"}
+            </Text>
+        </TouchableOpacity>       */}
+        <TouchableOpacity
+                    style={[
+                        styles.submitButton,
+                        isSubmitting && styles.saveButtonDisabled
+                    ]}
+                    onPress={handleSubmit}
+                    disabled={isSubmitting}
+                    >
+                    <Text style={styles.submitText}>
+                        {isSubmitting ? "Submiting..." : "Submit"}
+                    </Text>
+                </TouchableOpacity>
 
         
       </View>
@@ -443,6 +440,10 @@ const styles = StyleSheet.create({
     // Shadow for Android
     elevation: 5, // Elevation for Android shadow
   },
+   saveButtonDisabled: {
+        backgroundColor: '#aaa',
+        opacity: 0.6,
+    },
   historyButton: {
     backgroundColor: '#89a9f0',
     paddingVertical: 8,

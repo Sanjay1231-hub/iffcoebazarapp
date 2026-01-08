@@ -6,6 +6,7 @@ import { Ionicons, AntDesign } from '@expo/vector-icons';
 import AlertWithIcon from '../Component/AlertWithIcon';
 
 const API_TOKEN = 'IEBL0001'; // Move to environment variable in production
+const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
 export default function IndentScreen() {
     const [products, setProducts] = useState([]);
@@ -46,7 +47,7 @@ export default function IndentScreen() {
                 inApiParameters: [],
             };
 
-            const response = await fetch("https://ebazarapi.iffco.in/API", {
+            const response = await fetch(API_BASE_URL, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -93,28 +94,13 @@ export default function IndentScreen() {
 
     const fetchProduct = async () => {
         try {
-
-           const values = await AsyncStorage.multiGet(['username', 'officeCode', 'userType']);
+            setSelectedRate("");
+            setSelectedRateId("");
+            setQty("");
+            const values = await AsyncStorage.multiGet(['username', 'officeCode', 'userType']);
             const sessionData = Object.fromEntries(values);
             //console.log(sessionData.officeCode);
-
-
-            const loggedInEmpStore = await AsyncStorage.getItem('officeCode');  
-            //console.log("logged office", loggedInEmpStore);
-
-            // const postData = {
-            //     token: API_TOKEN,
-            //     apiId: "32",                
-            //     inApiParameters: [
-            //         { label: 'P_LOV_TYPE', value: "P" },               
-            //         { label: 'P_FSC_CD', value: loggedInEmpStore },               
-            //         { label: 'P_PRD_CD', value: "" },               
-            //         { label: 'P_BAG_CD', value: "" },               
-            //         { label: 'P_BILLNO', value: "" },
-            //         { label: 'P_STATE_CD', value: "" },
-            //     ],
-            // };
-
+                      
             const postData = {
                 token: API_TOKEN,
                 apiId: "3",                
@@ -124,7 +110,7 @@ export default function IndentScreen() {
             };
                //console.log('indent form JSON parse postData:', JSON.stringify(postData));
         
-              const response = await fetch('https://ebazarapi.iffco.in/API', {
+              const response = await fetch(API_BASE_URL, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
@@ -197,7 +183,7 @@ export default function IndentScreen() {
             };
 
 
-            const response = await fetch('https://ebazarapi.iffco.in/API', {
+            const response = await fetch(API_BASE_URL, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
@@ -464,7 +450,7 @@ export default function IndentScreen() {
 
             //console.log("data to submit for indent", dataToSubmit);
 
-            const response = await fetch("https://ebazarapi.iffco.in/API", {
+            const response = await fetch(API_BASE_URL, {
                 method: "POST",
                 headers: {
                 "Content-Type": "application/json",
