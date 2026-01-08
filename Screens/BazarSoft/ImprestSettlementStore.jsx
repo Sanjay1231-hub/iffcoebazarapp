@@ -646,7 +646,7 @@ const pickDocument = async () => {
                     Please upload either PDF file or Image file. Multiple uploads are not allowed.
                   </Text>          
                 
-                  <View style={{ flex: 1, justifyContent: 'space-evenly', alignItems: 'center', marginBottom: 10, flexDirection: 'row', paddingHorizontal: 10 }}>
+                  <View style={{ flex: 1, justifyContent: 'space-between', alignItems: 'center', flexDirection: 'row', marginBottom: 10, paddingHorizontal: 5 }}>
                       <TouchableOpacity onPress={pickDocument} style={[ styles.button, { backgroundColor: '#eba204ff' }]}>
                           <Ionicons name="document-attach-outline" size={20} style={styles.icon} />
                           <Text style={styles.buttonText}>Upload PDF file</Text>
@@ -875,11 +875,9 @@ const styles = StyleSheet.create({
         marginTop: 10,
         borderRadius: 4,
       },
-      button: {
-        //marginBottom: 10, 
+      button: {        
         flexDirection: 'row',
-        //paddingVertical: 8,
-        //paddingHorizontal: 12,
+        //padding: 3,
         borderRadius: 5, // Rounded corners
         elevation: 5,
         flexDirection: 'row',
@@ -889,7 +887,7 @@ const styles = StyleSheet.create({
       buttonText: {
         color: '#fff',
         fontSize: 15,
-        paddingHorizontal: 12,
+        paddingHorizontal: 10,
         //fontWeight: '400',
         letterSpacing: 0.3,
         //marginLeft: 3, // Space between icon and text

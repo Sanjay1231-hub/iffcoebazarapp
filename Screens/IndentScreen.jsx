@@ -10,7 +10,7 @@ const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
 export default function IndentScreen() {
     const [products, setProducts] = useState([]);
-     const [loading, setLoading] = useState(true);
+     
     const [modalVisible, setModalVisible] = useState(false);
     const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
     // Form state
@@ -30,8 +30,8 @@ export default function IndentScreen() {
     // Sample product list (replace with your API data)
     const [productLov, setProductLov] = useState();
     const [searchQuery, setSearchQuery] = useState("");
-    //const [filteredData, setFilteredData] = useState([]); 
     const [filteredData, setFilteredData] = useState([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
 
       // Fetch Order ID when the component mounts
@@ -145,9 +145,7 @@ export default function IndentScreen() {
             //console.error('Error fetching data:', error);
             setAlert({ visible: true, title: "Fetch Error", message: error.message, type: "error" });
 
-        } finally {
-            setLoading(false);
-        }
+        } 
     };
 
     const fetchRate = async (productCode, BagCode) => {
@@ -156,20 +154,6 @@ export default function IndentScreen() {
             const PrdCd = productCode;
             const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
             const loggedState = await AsyncStorage.getItem('stateCd'); 
-
-            // const postData = {
-            //     token: API_TOKEN,
-            //     apiId: "32",                
-            //     inApiParameters: [
-            //         { label: 'P_LOV_TYPE', value: "R" },               
-            //         { label: 'P_FSC_CD', value: loggedInEmpStore },               
-            //         { label: 'P_PRD_CD', value: PrdCd },               
-            //         { label: 'P_BAG_CD', value: BagCd },               
-            //         { label: 'P_BILLNO', value: "" },
-            //         { label: 'P_STATE_CD', value: loggedState },
-            //     ],
-            // };
-
 
             const postData = {
                 token: API_TOKEN,
@@ -181,7 +165,6 @@ export default function IndentScreen() {
                   
                 ],
             };
-
 
             const response = await fetch(API_BASE_URL, {
                 method: 'POST',
@@ -217,9 +200,7 @@ export default function IndentScreen() {
             //console.error('Error fetching data:', error);
             setAlert({ visible: true, title: "Fetch Error", message: error.message, type: "error" });
 
-        } finally {
-            setLoading(false);
-        }
+        } 
     };
 
     const handleDateChange = (event, selectedDate) => {
@@ -405,91 +386,94 @@ export default function IndentScreen() {
 
     const handleSubmit = async () => {
         setAlert(a => ({ ...a, visible: false })); // clear old alerts
-
-        // 🚨 Validate form
-        if (!products || products.length === 0) {
-            setAlert({
-            visible: true,
-            title: "Validation Error",
-            message: "Please add at least one product.",
-            type: "warning",
-            });
-            return;
-        }
-
-        const loggedInEmpStore = await AsyncStorage.getItem("officeCode") || "";
-        const loggedState      = await AsyncStorage.getItem("stateCd") || "";
-        let loggedUser = await AsyncStorage.getItem('username') || "";
-
-        // If username length is more than 6 characters → set blank value
-        if (loggedUser.length > 6) {
-        loggedUser = "";
-        }
-        //console.log("Loggedddd User is", loggedUser);
-
+        // 🔒 Prevent multiple clicks
+        if (isSubmitting) return;
+        setIsSubmitting(true);
         try {
-            for (let index = 0; index < products.length; index++) {
-            const row = products[index];
-
-            const dataToSubmit = [
-                { label: "P_INDENT_NO", value: String(maxId) },
-                { label: "P_INDENT_SNO", value: String(index + 1) },
-                { label: "P_RATE_ID", value: String(row.rateId) },
-                { label: "P_QTY", value: String(row.qty) },
-                { label: "P_PRD_CD", value: String(row.productCode) },
-                { label: "P_REMARKS", value: String(row.date) },
-                { label: "P_FSC_CD", value: String(loggedInEmpStore) },
-                { label: "OPTR", value: String(loggedUser) },
-            ];
-
-            const requestData = {
-                token: API_TOKEN,
-                apiId: "48",
-                inApiParameters: dataToSubmit,
-            };
-
-            //console.log("data to submit for indent", dataToSubmit);
-
-            const response = await fetch(API_BASE_URL, {
-                method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                "User-Agent": "ReactNativeApp/1.0",
-                Accept: "application/json",
-                },
-                body: JSON.stringify(requestData),
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-
-            const text = await response.text();
-            let result;
-            try {
-                result = JSON.parse(text);
-            } catch {
-                throw new Error("Invalid JSON in server response");
-            }
-
-            // ✅ Oracle OUT_PARAM_1 handling
-            const out = result.output?.OUT_PARAM_1;
-            if (out) {
-                const outVal = out.toString().trim();
-
-                if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
-                // 🚨 stop immediately if Oracle error
+            // 🚨 Validate form
+            if (!products || products.length === 0) {
                 setAlert({
-                    visible: true,
-                    title: "Error",
-                    message: outVal,
-                    type: "error",
+                visible: true,
+                title: "Validation Error",
+                message: "Please add at least one product.",
+                type: "warning",
                 });
                 return;
-                }
-            } else {
-                throw new Error("Unexpected server response");
             }
+
+            const loggedInEmpStore = await AsyncStorage.getItem("officeCode") || "";
+            const loggedState      = await AsyncStorage.getItem("stateCd") || "";
+            let loggedUser = await AsyncStorage.getItem('username') || "";
+
+            // If username length is more than 6 characters → set blank value
+            if (loggedUser.length > 6) {
+            loggedUser = "";
+            }
+            //console.log("Loggedddd User is", loggedUser);
+
+       
+            for (let index = 0; index < products.length; index++) {
+                const row = products[index];
+
+                const dataToSubmit = [
+                    { label: "P_INDENT_NO", value: String(maxId) },
+                    { label: "P_INDENT_SNO", value: String(index + 1) },
+                    { label: "P_RATE_ID", value: String(row.rateId) },
+                    { label: "P_QTY", value: String(row.qty) },
+                    { label: "P_PRD_CD", value: String(row.productCode) },
+                    { label: "P_REMARKS", value: String(row.date) },
+                    { label: "P_FSC_CD", value: String(loggedInEmpStore) },
+                    { label: "OPTR", value: String(loggedUser) },
+                ];
+
+                const requestData = {
+                    token: API_TOKEN,
+                    apiId: "48",
+                    inApiParameters: dataToSubmit,
+                };
+
+                //console.log("data to submit for indent", dataToSubmit);
+
+                const response = await fetch(API_BASE_URL, {
+                    method: "POST",
+                    headers: {
+                    "Content-Type": "application/json",
+                    "User-Agent": "ReactNativeApp/1.0",
+                    Accept: "application/json",
+                    },
+                    body: JSON.stringify(requestData),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch {
+                    throw new Error("Invalid JSON in server response");
+                }
+
+                // ✅ Oracle OUT_PARAM_1 handling
+                const out = result.output?.OUT_PARAM_1;
+                if (out) {
+                    const outVal = out.toString().trim();
+
+                    if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+                    // 🚨 stop immediately if Oracle error
+                    setAlert({
+                        visible: true,
+                        title: "Error",
+                        message: outVal,
+                        type: "error",
+                    });
+                    return;
+                    }
+                } else {
+                    throw new Error("Unexpected server response");
+                }
             }
 
             // ✅ If loop finishes with no Oracle errors → success
@@ -516,8 +500,11 @@ export default function IndentScreen() {
             message: err.message,
             type: "error",
             });
-        }
-        };  
+        } finally {
+        // 🔓 Re-enable Save button
+        setIsSubmitting(false);
+        } 
+    };  
 
   
     return (
@@ -727,90 +714,96 @@ export default function IndentScreen() {
 
         {/* Add Button */}
         <TouchableOpacity style={styles.addBtn} onPress={handleAddProduct}>
-            <Text style={styles.addBtnText}>+ Add Product</Text>
+            <Text style={styles.addBtnText}>+ Add product</Text>
         </TouchableOpacity>
 
+ <Text style={styles.list}>product List</Text>
+        <View style={styles.tableContainer}>
+            {/* Header */}
+            <View style={styles.listheader}>
+            <Text style={[styles.headerText, { flex: 1.5, textAlign: "center" }]}>Product</Text>
+            <Text style={[styles.headerText, { flex: 0.8, textAlign: "center" }]}>Rate</Text>
+            <Text style={[styles.headerText, { flex: 0.5, textAlign: "center" }]}>Qty</Text>
+            <Text style={[styles.headerText, { flex: 0.8, textAlign: "center" }]}>Total</Text>
+            <Text style={[styles.headerText, { flex: 1, textAlign: "center" }]}>Req. Date</Text>
+            <Text style={[styles.headerText, { flex: 0.3, textAlign: "center" }]}>...</Text>
+            </View>
 
-                <View style={styles.tableContainer}>
-                    {/* Header */}
-                    <View style={styles.listheader}>
-                    <Text style={[styles.headerText, { flex: 1.5, textAlign: "center" }]}>Product</Text>
-                    <Text style={[styles.headerText, { flex: 0.8, textAlign: "center" }]}>Rate</Text>
-                    <Text style={[styles.headerText, { flex: 0.5, textAlign: "center" }]}>Qty</Text>
-                    <Text style={[styles.headerText, { flex: 0.8, textAlign: "center" }]}>Total</Text>
-                    <Text style={[styles.headerText, { flex: 1, textAlign: "center" }]}>Req. Date</Text>
-                    <Text style={[styles.headerText, { flex: 0.3, textAlign: "center" }]}>...</Text>
+            {/* Rows */}
+            <FlatList
+                data={products}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => (
+                    <View style={styles.tableRow}>
+                    <Text style={[styles.cell, { flex: 1, textAlign: "left", display: 'none' }]}>{item.product}</Text>
+                    <Text style={[styles.cell, { flex: 1.5, textAlign: "left" }]}>{item.productDesc}</Text>
+                    <Text style={[styles.cell, { flex: 0.8, textAlign: "right" }]}>{item.rate}</Text>
+                    <Text style={[styles.cell, { flex: 0.5, textAlign: "right" }]}>{item.qty}</Text>
+                    <Text style={[styles.cell, { flex: 0.8, textAlign: "right" }]}>{item.total}</Text>
+                    <Text style={[styles.cell, { flex: 1, textAlign: "right" }]}>{item.datedisplay}</Text>
+                    <TouchableOpacity
+                        onPress={() => handleDeleteProduct(item.id)}
+                        style={[styles.cell, { flex: 0.3, textAlign: "center" }]}
+                    >
+                        <AntDesign name="delete" size={20} color="red" />
+                    </TouchableOpacity>
                     </View>
+                )}
+                ListFooterComponent={() => {
+                    // ✅ Calculate total safely
+                    const totalSum = products.reduce(
+                    (sum, item) => sum + (Number(item.total) || 0),
+                    0
+                    );
 
-                    {/* Rows */}
-                    <FlatList
-                        data={products}
-                        keyExtractor={(item) => item.id.toString()}
-                        renderItem={({ item }) => (
-                            <View style={styles.tableRow}>
-                            <Text style={[styles.cell, { flex: 1, textAlign: "left", display: 'none' }]}>{item.product}</Text>
-                            <Text style={[styles.cell, { flex: 1.5, textAlign: "left" }]}>{item.productDesc}</Text>
-                            <Text style={[styles.cell, { flex: 0.8, textAlign: "right" }]}>{item.rate}</Text>
-                            <Text style={[styles.cell, { flex: 0.5, textAlign: "right" }]}>{item.qty}</Text>
-                            <Text style={[styles.cell, { flex: 0.8, textAlign: "right" }]}>{item.total}</Text>
-                            <Text style={[styles.cell, { flex: 1, textAlign: "right" }]}>{item.datedisplay}</Text>
-                            <TouchableOpacity
-                                onPress={() => handleDeleteProduct(item.id)}
-                                style={[styles.cell, { flex: 0.3, textAlign: "center" }]}
-                            >
-                                <AntDesign name="delete" size={20} color="red" />
-                            </TouchableOpacity>
-                            </View>
-                        )}
-                        ListFooterComponent={() => {
-                            // ✅ Calculate total safely
-                            const totalSum = products.reduce(
-                            (sum, item) => sum + (Number(item.total) || 0),
-                            0
-                            );
+                    const totalQty = products.reduce(
+                    (sum, item) => sum + (Number(item.qty) || 0),
+                    0
+                    );
+                    return (
+                    <View style={[styles.tableTotalRow, { borderTopWidth: 1, borderColor: "#ccc", marginTop: 4 }]}>
+                        <Text style={[styles.cell, { flex: 1.25, textAlign: "left", fontWeight: "500" }]}>Total:</Text>
+                    
+                        <Text style={[styles.cell, { flex: 1.23, textAlign: "right", fontWeight: "500"  }]}>{totalQty}</Text>
 
-                            const totalQty = products.reduce(
-                            (sum, item) => sum + (Number(item.qty) || 0),
-                            0
-                            );
-                            return (
-                            <View style={[styles.tableTotalRow, { borderTopWidth: 1, borderColor: "#ccc", marginTop: 4 }]}>
-                                <Text style={[styles.cell, { flex: 1.25, textAlign: "left", fontWeight: "500" }]}>Total:</Text>
-                            
-                                <Text style={[styles.cell, { flex: 1.23, textAlign: "right", fontWeight: "500"  }]}>{totalQty}</Text>
-
-                                <Text style={[styles.cell, { flex: 0.7, textAlign: "right", fontWeight: "500" }]}>
-                                {totalSum.toFixed(2)}
-                                </Text>
-                                <Text style={[styles.cell, { flex: 1.2 }]}></Text>
-                            
-                            </View>
-                            );
-                        }}
-                        showsVerticalScrollIndicator={true}
-                        style={styles.flatListList}
-                        />
-                </View>
-
-                
-
-                
-   
-
+                        <Text style={[styles.cell, { flex: 0.7, textAlign: "right", fontWeight: "500" }]}>
+                        {totalSum.toFixed(2)}
+                        </Text>
+                        <Text style={[styles.cell, { flex: 1.2 }]}></Text>
+                    
+                    </View>
+                    );
+                }}
+                showsVerticalScrollIndicator={true}
+                style={styles.flatListList}
+                />
+        </View>
         
 
-            {/* Save Button */}
-            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-                <Text style={styles.submitText}>Save Indent</Text>
-            </TouchableOpacity>
+        {/* Save Button */}
+        {/* <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+            <Text style={styles.submitText}>Save Indent</Text>
+        </TouchableOpacity> */}
+        <TouchableOpacity
+            style={[
+                styles.submitButton,
+                isSubmitting && styles.saveButtonDisabled
+            ]}
+            onPress={handleSubmit}
+            disabled={isSubmitting}
+            >
+            <Text style={styles.submitText}>
+                {isSubmitting ? "Saving..." : "Save Indent"}
+            </Text>
+        </TouchableOpacity>
 
-            <AlertWithIcon
-                visible={alert.visible}
-                title={alert.title}
-                message={alert.message}
-                type={alert.type}
-                onClose={() => setAlert({ ...alert, visible: false })}
-            />
+        <AlertWithIcon
+            visible={alert.visible}
+            title={alert.title}
+            message={alert.message}
+            type={alert.type}
+            onClose={() => setAlert({ ...alert, visible: false })}
+        />
         
         </View>
     );
@@ -949,7 +942,7 @@ const styles = StyleSheet.create({
 
   addBtnText: { 
     fontSize: 16,
-    color: '#333', 
+    color: '#545454', 
     textAlign: 'center', 
     fontWeight: '500',
     letterSpacing: 0.3,
@@ -983,7 +976,7 @@ const styles = StyleSheet.create({
 
   tableContainer: {
     flex: 1,
-    padding: 5,
+    //padding: 3,
   },
 
   header: {
@@ -992,6 +985,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#6c80ad',
   },
 
+  list: {   
+    backgroundColor: '#dde3f0ff',
+    padding: 6,
+  },
   listheader: {
     flexDirection: 'row',
     backgroundColor: '#6c80ad',
@@ -1064,13 +1061,15 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
   },
-
-  submitText: {
+    saveButtonDisabled: {
+        backgroundColor: '#aaa',
+        opacity: 0.6,
+    },
+  submitText: {   
     color: '#fff',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '400',
-    letterSpacing: 0.3,
-    includeFontPadding: false,
+    letterSpacing: 0.3, 
   },
 
   footer: {

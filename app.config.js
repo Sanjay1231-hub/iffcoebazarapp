@@ -66,7 +66,7 @@ export default {
       compileSdkVersion: 35,
       targetSdkVersion: 35,
       minSdkVersion: 24,
-      versionCode: 17,
+      versionCode: 18,
       //versionCode: 1,
       package: "com.iffcoebazar.ebazar",
       //package: "com.iffcoebazar.bazarsoft",

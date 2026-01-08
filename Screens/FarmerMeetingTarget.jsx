@@ -21,77 +21,77 @@ const FarmerMeetingTarget = () => {
 
 
     useEffect(() => {      
-    const fetchMeetingRecord = async () => {
-      try {
-        const loggedUserStoreCd = await AsyncStorage.getItem('officeCode');
-        if (!loggedUserStoreCd) {
-          throw new Error('No user found');
-        } 
-        const postData = {
-          token: "IEBL0001",
-          apiId: "45",
-          inApiParameters: [
-            {
-              label: "P_STORE_CD",
-              value: loggedUserStoreCd
-            }
-          ]
-        };
-  
-        const response = await fetch('https://ebazarapi.iffco.in/API', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'User-Agent': 'ReactNativeApp/1.0',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(postData),
-        });
-  
-        const text = await response.text();
-  
-        if (!response.ok) {
-          //console.warn('Non-200 response:', response.status);
-          //console.warn('Raw response body:', text);
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-  
-        let result;
+      const fetchMeetingRecord = async () => {
         try {
-          result = JSON.parse(text);
-        } catch (jsonError) {
-          throw new Error('Invalid JSON response received.');
+          const loggedUserStoreCd = await AsyncStorage.getItem('officeCode');
+          if (!loggedUserStoreCd) {
+            throw new Error('No user found');
+          } 
+          const postData = {
+            token: "IEBL0001",
+            apiId: "45",
+            inApiParameters: [
+              {
+                label: "P_STORE_CD",
+                value: loggedUserStoreCd
+              }
+            ]
+          };
+    
+          const response = await fetch('https://ebazarapi.iffco.in/API', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'ReactNativeApp/1.0',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(postData),
+          });
+    
+          const text = await response.text();
+    
+          if (!response.ok) {
+            //console.warn('Non-200 response:', response.status);
+            //console.warn('Raw response body:', text);
+            throw new Error(`HTTP error! Status: ${response.status}`);
+          }
+    
+          let result;
+          try {
+            result = JSON.parse(text);
+          } catch (jsonError) {
+            throw new Error('Invalid JSON response received.');
+          }
+    
+          if (result && Array.isArray(result.output) && result.output.length > 0) {
+                const farmer = (result.output[0].FM_COUNT / 10) * 100;
+                //console.log('farmer response body:', farmer);
+                const field = (result.output[0].FD_COUNT / 10) * 100;
+                const district = result.output[0].DISTRICT_COUNT ;
+                const block = result.output[0].BLOCK_COUNT;
+                const village = result.output[0].VILLAGE_COUNT;
+                const farmers = result.output[0].TOTAL_FARMERS;
+
+
+            setFarmerMeeting(Math.round(farmer || 0));
+            setFieldDayMeeting(Math.round(field || 0));
+
+            setTotalFarmer(Math.round(farmers || 0));
+            setTotalDistrict(Math.round(district || 0));
+            setTotalBlock(Math.round(block || 0));
+            setTotalVillage(Math.round(village || 0));
+            setErrors("");
+            
+          } else {
+            //setAlert({ visible: true, title: "Info", message: "No record data found.", type: "warning" });
+            setErrors("No meeting record data found.");
+          }
+    
+        } catch (error) {
+          setAlert({ visible: true, title: "Error", message: error.message || 'Failed to fetch data. Please try again.', type: "error" });
+        } finally {
+          setLoading(false);
         }
-  
-        if (result && Array.isArray(result.output) && result.output.length > 0) {
-              const farmer = (result.output[0].FM_COUNT / 10) * 100;
-              //console.log('farmer response body:', farmer);
-              const field = (result.output[0].FD_COUNT / 10) * 100;
-              const district = result.output[0].DISTRICT_COUNT ;
-              const block = result.output[0].BLOCK_COUNT;
-              const village = result.output[0].VILLAGE_COUNT;
-              const farmers = result.output[0].TOTAL_FARMERS;
-
-
-          setFarmerMeeting(Math.round(farmer || 0));
-          setFieldDayMeeting(Math.round(field || 0));
-
-          setTotalFarmer(Math.round(farmers || 0));
-          setTotalDistrict(Math.round(district || 0));
-          setTotalBlock(Math.round(block || 0));
-          setTotalVillage(Math.round(village || 0));
-          setErrors("");
-          
-        } else {
-          //setAlert({ visible: true, title: "Info", message: "No record data found.", type: "warning" });
-          setErrors("No meeting record data found.");
-        }
-  
-      } catch (error) {
-        setAlert({ visible: true, title: "Error", message: error.message || 'Failed to fetch data. Please try again.', type: "error" });
-      } finally {
-        setLoading(false);
-      }
       };
     
       fetchMeetingRecord();
