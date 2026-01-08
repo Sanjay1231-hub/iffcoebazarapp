@@ -3,6 +3,7 @@ import 'react-native-gesture-handler';
 import { AppState, TouchableWithoutFeedback, Keyboard, TouchableOpacity, Platform, View, Text, StatusBar, Button, Alert } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import Constants from 'expo-constants';
 import AppNavigator from './AppNavigator';
 import LoginPage from './Screens/LoginPage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -13,6 +14,7 @@ import CheckAppUpdate from './Component/CheckAppUpdate';
 
 const AUTO_LOGOUT_TIME = 40 * 60 * 1000; // 40 minutes
 const TOKEN_STORAGE_KEY = 'ExponentPushToken[p1hZtFJkkse7DWBFkO_9rI]';
+//const LOGIN_SENT_KEY = 'LOGIN_DETAILS_SENT';
 
 
 // --- Safe native module imports ---
@@ -58,22 +60,20 @@ const App = () => {
 
   // Function to handle login
   const handleLogin = useCallback(async (type) => {
-     // Store logged-in username and user type
-  const storedUsername = await AsyncStorage.getItem('username');
-  if (!storedUsername) return; // Make sure username exists
-
-
-    // if (expoPushToken) {
-    //   saveTokenToBackend(expoPushToken);
-    // }
+      // Store logged-in username and user type
+    const storedUsername = await AsyncStorage.getItem('username');
+    if (!storedUsername) return; // Make sure username exists
+   
     setUserType(type);
     setIsLoggedIn(true);
     resetTimer(); // Reset the logout timer on login
 
     // Save token only after login is confirmed
-  if (expoPushToken) {
-    await saveTokenToBackend(expoPushToken);
-  }
+    if (expoPushToken) {
+      await saveTokenToBackend(expoPushToken);
+    }
+
+    await saveLoginDetailsToBackend();
 
 
 
@@ -280,6 +280,61 @@ useEffect(() => {
       //console.log('Error saving token:', error);
     }
   };
+
+  const saveLoginDetailsToBackend = async () => {
+    try {
+        // 🔹 Get required values
+      const storeCode = await AsyncStorage.getItem('officeCode');
+      const personalNo = await AsyncStorage.getItem('username');
+      const mobileNo = await AsyncStorage.getItem('mobilleNo');
+
+      if (!storeCode || !personalNo) return;     
+
+        // // Prevent duplicate API call
+      // const alreadySent = await AsyncStorage.getItem(LOGIN_SENT_KEY);
+      // if (alreadySent === 'YES') return;
+
+      const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+      const appVersionCode = Constants.expoConfig?.android?.versionCode?.toString() ?? '1';
+
+      const payload = {
+        apiId: '55',
+        token: 'IEBL0001',
+        inApiParameters: [
+          { label: 'P_STORE_CD', value: storeCode },
+          { label: 'P_NO', value: personalNo },
+          { label: 'P_PLATFORM', value: Platform.OS.toUpperCase() },
+          { label: 'P_MOBILE_NO', value: mobileNo || '' },
+          { label: 'P_APP_VERSION', value: appVersion },
+          { label: 'P_APP_VERSION_CD', value: appVersionCode },
+        ],
+      };
+
+      const response = await fetch('https://ebazarapi.iffco.in/API', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+       // //  Mark as sent
+      // await AsyncStorage.setItem(LOGIN_SENT_KEY, 'YES');
+      //console.log('Token successfully saved:', token);
+    } catch (error) {
+      // keep silent in production
+      if (__DEV__) {
+        console.log('Login save error:', error);
+      }
+    }
+  };
+
 
 
 

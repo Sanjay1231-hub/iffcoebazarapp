@@ -39,6 +39,25 @@ useEffect(() => {
   // }, []);
 
   useEffect(() => {
+  const initProfilePhoto = async () => {
+    const userType = await AsyncStorage.getItem('userType');
+    //console.log('logged User office type:', userType);
+
+    // ✅ Skip completely for Franchisee
+    if (userType == 'FRANCHISES') {
+      
+       setEmpPhoto(null);
+      return;
+    }
+
+    // ✅ Only STORE reaches here
+   fetchEmployeePhoto();
+  };
+
+  initProfilePhoto();
+}, []);
+
+
   const fetchEmployeePhoto = async () => {
   
     try {
@@ -91,10 +110,6 @@ useEffect(() => {
       setLoading(false);
     }
   };
-  fetchEmployeePhoto();
-  
-
-}, []);
 
 
 
@@ -351,6 +366,7 @@ const styles = StyleSheet.create({
   profileContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '85%',   // very important
   },
   usernameText: {
     color: '#fff',

@@ -549,6 +549,7 @@ const styles = StyleSheet.create({
   informationRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',   
+    maxWidth: '100%',   // very important
   },
   balanceAsBooks: {
     flexDirection: 'row',

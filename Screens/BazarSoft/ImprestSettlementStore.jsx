@@ -4,7 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+//import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import AlertWithIcon from '../../Component/AlertWithIcon';
 
@@ -235,7 +236,20 @@ const pickDocument = async () => {
           copyToCacheDirectory: true,
         });
 
-        if (result.assets && result.assets.length > 0) {
+        
+
+          // ✅ SAFETY CHECK
+          if (!result.assets || result.assets.length === 0) {
+            setAlert({
+              visible: true,
+              title: 'No image selected',
+              message: 'Please select an image file.',
+              type: 'warning',
+            });
+            return;
+          }
+
+      
           const file = result.assets[0];
 
           const currentDate = new Date();
@@ -279,21 +293,13 @@ const pickDocument = async () => {
             encoding: FileSystem.EncodingType.Base64,
           });
           setImageBase64(base64);
-        } else {
-          //Alert.alert('No image selected');
-          setAlert({
-          visible: true,
-          title: 'No image file',
-          message: 'No Image file is selected to upload.',
-          type: 'warning',
-        });
-        }
+        
       } catch (error) {
         //console.error('Error picking image:', error);
         setAlert({
           visible: true,
           title: 'Error picking image',
-          message: 'Error occurred while picking image.',
+          message: 'Unable to process the selected image..',
           type: 'error',
         });
       }
@@ -312,7 +318,7 @@ const pickDocument = async () => {
     return chunks;
   }  
   
-  const uploadImage = async () => {  
+  const handleSubmit = async () => {  
     // Validation: Only one file (image or PDF)
     if (!imageUri && !pdfUri) {
       setAlert({
@@ -334,7 +340,7 @@ const pickDocument = async () => {
     }
 
      // Validation: Required inputs
-     if (!expAmount || !expHead || !glslcd || !reason || !billNo) {
+     if (!expAmount || !expHead || !glslcd || !reason || !expDate) {
       setAlert({
         visible: true,
         title: "Missing Parameters",
@@ -385,8 +391,11 @@ const pickDocument = async () => {
             { label: 'P_PNO', value: loggedUser },
             { label: 'P_TOTAL_CHUNKS', value:  String(totalChunks) },
             { label: 'P_FILE_BLOB', value: chunks[index] },
+            { label: 'P_EXP_DT', value: formatDate(expDate) },
           ],
         };
+
+        console.log(`Chunk ${index + 1} response:`, postdata);
   
         const response = await fetch('https://ebazarapi.iffco.in/API', {
           method: 'POST',
@@ -583,18 +592,24 @@ const pickDocument = async () => {
                   </View>  
                   <View style={styles.section}>
                       <View style={styles.tabInputContainer}>
-                          <Text style={[styles.label, {marginRight: 40}]}>Bill No:</Text>
+                          <Text style={[styles.label, styles.disabledLabel]}>Bill Date:</Text>
                           <TextInput
-                              style={[styles.input, { width: '73%', color: '#333' }]}
+                              style={[styles.input, { width: '73%', color: '#333', backgroundColor: '#f1f1f1' }]}
                               value={billNo}
+                              editable={false}          // 🔴 disables typing
+                              selectTextOnFocus={false} // 🔴 prevents cursor
                               onChangeText={setBillNo}
                               allowFontScaling={false}
                           />
                       </View>   
 
                       <View style={styles.tabInputContainer}>
-                          <Text style={[styles.label, {marginRight: 28}]}>Bill Date:</Text>
-                          <TouchableOpacity onPress={() => showDatePicker('bill')} style={styles.dateButton}>
+                          <Text style={[styles.label, styles.disabledLabel]}>Bill Date:</Text>
+                          <TouchableOpacity
+                              disabled={true}              // 🔴 disables click
+                              activeOpacity={1}
+                              style={[styles.dateButton, styles.disabledInput]}
+                            >
                               <Text style={{ fontSize: 15, textAlign: 'center' }}>
                               {formatDate(billDate) || 'Select Bill Date'}
                               </Text>
@@ -626,6 +641,10 @@ const pickDocument = async () => {
                   <Text style={{ marginVertical: 6, paddingHorizontal: 10, fontSize: 13, color: 'gray', textAlign: 'left' }}>
                     Maximum file size allowed: 5 MB
                   </Text>          
+                    {/* Note about file size */}
+                  <Text style={{ padding: 2, paddingHorizontal: 10, fontSize: 13, color: 'green', textAlign: 'left', backgroundColor: '#defdb5ff' }}>
+                    Please upload either PDF file or Image file. Multiple uploads are not allowed.
+                  </Text>          
                 
                   <View style={{ flex: 1, justifyContent: 'space-evenly', alignItems: 'center', marginBottom: 10, flexDirection: 'row', paddingHorizontal: 10 }}>
                       <TouchableOpacity onPress={pickDocument} style={[ styles.button, { backgroundColor: '#eba204ff' }]}>
@@ -650,7 +669,7 @@ const pickDocument = async () => {
                   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginBottom: 10 }}> 
 
                       <TouchableOpacity
-                        onPress={uploadImage}
+                        onPress={handleSubmit}
                         style={[
                           styles.submitButton,
                           { flexDirection: 'row', opacity: loading ? 0.6 : 1 }
@@ -890,6 +909,19 @@ const styles = StyleSheet.create({
          borderRadius: 5,
          borderColor: '#fff',
          backgroundColor: '#9c9c9cff'
+      },
+      disabledInput: {
+        backgroundColor: '#f1f1f1',
+        color: '#999',
+        borderColor: '#ccc',
+      },
+      disabledLabel: {
+        color: '#999',
+      },
+      disabledText: {
+        color: '#999',
+        fontSize: 15,
+        textAlign: 'center',
       },
       
 });

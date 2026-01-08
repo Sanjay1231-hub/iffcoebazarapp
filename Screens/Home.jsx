@@ -273,11 +273,9 @@ function Home() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    //minHeight: 600,  // Ensure enough height for scrolling
     backgroundColor: '#ffffff',
-    paddingTop: 5,
-    paddingHorizontal: 12,
-    //paddingTop: 3,
+    paddingTop: 2,
+    paddingHorizontal: 10,
   },   
   button: {   
     width: 50,

@@ -124,6 +124,8 @@ const LoginPage = ({ onLogin }) => {
 
       const userData = result?.output[0];
 
+      //console.log("user personal No", userData.PERSONAL_NO)
+
       if (userData && userData.O_USER_NAME) {
 
         await AsyncStorage.setItem('username', String(username ?? ''));
