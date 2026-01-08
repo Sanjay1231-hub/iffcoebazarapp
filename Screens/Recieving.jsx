@@ -14,85 +14,13 @@ const Recieving = () => {
     const [qtyEntered, setQtyEntered] = useState('');
     const [currentDate, setCurrentDate] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
-    const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });  
+    const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
     const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
     useEffect(() => {
         const now = new Date();
         setCurrentDate(formatDate(now));
     }, []);
-
-    // useEffect(() => {
-    //     const fetchData = async () => {
-    //       try {
-    //         const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
-    //         const loggedUser = await AsyncStorage.getItem('username');
-      
-    //         if (!loggedInEmpStore || !loggedUser) {
-    //           Alert.alert('Error', 'No store or user found');
-    //           return;
-    //         }
-      
-    //         const postData = {
-    //           token: "IEBL0001",
-    //           apiId: "26",
-    //           inApiParameters: [
-    //             { label: "P_FSC_CD", value: loggedInEmpStore }
-    //           ],
-    //         };
-      
-    //         const response = await fetch('https://ebazarapi.iffco.in/API', {
-    //             method: 'POST',
-    //             headers: {
-    //               'Content-Type': 'application/json',
-    //               'User-Agent': 'ReactNativeApp/1.0',
-    //               'Accept': 'application/json',
-    //             },
-    //             body: JSON.stringify(postData),
-    //           });
-      
-    //         const responseText = await response.text();
-      
-    //         if (!response.ok) {
-    //           throw new Error(`HTTP error! Status: ${response.status}`);
-    //         }
-      
-    //         let result;
-    //         try {
-    //           result = JSON.parse(responseText);
-    //         } catch (parseError) {
-    //           setAlert({
-    //             visible: true,
-    //             title: "Error",
-    //             message: "Failed to parse server response.",
-    //             type: "error",
-    //           });
-    //           return;
-    //         }
-      
-    //         const responseData = result.output;
-      
-    //         if (Array.isArray(responseData)) {
-    //           setData(responseData);
-    //         } else {
-    //           throw new Error('Unexpected response format. Expected an array.');
-    //         }
-      
-    //       } catch (error) {
-    //         //console.error('Error fetching data:', error);
-    //         setAlert({
-    //           visible: true,
-    //           title: "Fetch Error",
-    //           message: error.message,
-    //           type: "error",
-    //         });
-    //       } finally {
-    //         setLoading(false);
-    //       }
-    //     };
-      
-    //     //fetchData();
-    //   }, []);
 
 
     const fetchData = async () => {
@@ -156,7 +84,7 @@ const Recieving = () => {
       fetchData();
     }, []);
 
-    
+
     const formatDate = (date) => {
         if (!date) return '--Select--';
         const day = String(date.getDate()).padStart(2, '0');
@@ -183,13 +111,13 @@ const Recieving = () => {
             setAlert({ visible: true, title: "Validation Error", message: "Please fill in all required fields!", type: "warning" });
             setLoading(false);
             return;
-        }    
-        
+        }
+
         if (!qty) {
             setAlert({ visible: true, title: "Validation Error", message: "Please fill the Qty field!", type: "warning" });
             setLoading(false);
             return;
-        } 
+        }
 
         const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
         const loggedUser = await AsyncStorage.getItem('username');
@@ -199,7 +127,7 @@ const Recieving = () => {
             setLoading(false);
             return;
         }
-        
+
         try {
             const postData = {
               token: "IEBL0001",
@@ -210,7 +138,7 @@ const Recieving = () => {
                 { label: 'P_QTY_PENDING', value: qtyEntered }
               ],
             };
-          
+
             const response = await fetch(API_BASE_URL, {
               method: 'POST',
               headers: {
@@ -220,13 +148,13 @@ const Recieving = () => {
               },
               body: JSON.stringify(postData),
             });
-          
+
             const responseText = await response.text();
-          
+
             if (!response.ok) {
               throw new Error(`HTTP error! Status: ${response.status}`);
             }
-          
+
             let result;
             try {
               result = JSON.parse(responseText);
@@ -275,7 +203,7 @@ const Recieving = () => {
                 await fetchData();
             } else {
               throw new Error('Unexpected server response');
-            }          
+            }
           } catch (error) {
             //console.error("API error:", error);
             setAlert({
@@ -287,7 +215,7 @@ const Recieving = () => {
           } finally {
             setLoading(false);
           }
-          
+
     };
 
     const generateKey = (item, index) => {
@@ -295,9 +223,9 @@ const Recieving = () => {
     };
 
     return (
-        <ScrollView contentContainerStyle={styles.container}>     
+        <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.section}>
-          <Text style={styles.label}>Product Name<Text style={styles.asterisk}>*</Text></Text>            
+          <Text style={styles.label}>Product Name<Text style={styles.asterisk}>*</Text></Text>
             <View style={styles.modal_container}>
                 <TouchableOpacity style={styles.buttonLov} onPress={() => setModalVisible(true)}>
                     <Ionicons name="search" size={22} color="white" />
@@ -309,8 +237,8 @@ const Recieving = () => {
                     editable={false}
                      allowFontScaling={false}
                 />
-                
-                
+
+
             </View>
 
             <Modal
@@ -353,10 +281,10 @@ const Recieving = () => {
                           <Text style={[styles.headerText, { flex: 2, textAlign: "center" }]}>
                             Expiry Date
                           </Text>
-                         
+
                         </View>
 
-                     
+
                         {loading ? (
                           <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
                             <View style={{ transform: [{ scale: 0.6 }] }}>
@@ -385,7 +313,7 @@ const Recieving = () => {
                                   <Text style={[styles.cell, { flex: 2.1, textAlign: "right" }]}>
                                     {item.EXPDATE != null ? item.EXPDATE : "0"}
                                   </Text>
-                                 
+
                                 </View>
                               </TouchableOpacity>
                             )}
@@ -403,42 +331,42 @@ const Recieving = () => {
                   </View>
                 </View>
               </Modal>
-            </View> 
+            </View>
 
             <View style={styles.section}>
               <Text style={styles.label}>Purchase No<Text style={styles.asterisk}>*</Text></Text>
-              <TextInput 
-                  style={[styles.textInput, {backgroundColor: '#f0f0f0'}]} 
-                  value={purchaseNo} 
-                  editable={false} 
+              <TextInput
+                  style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}
+                  value={purchaseNo}
+                  editable={false}
                    allowFontScaling={false}
               />
             </View>
 
              <View style={styles.section}>
                 <Text style={styles.label}>Purchase Date<Text style={styles.asterisk}>*</Text></Text>
-                <TextInput 
-                style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}  
-                value={purchaseDate} 
-                editable={false} 
+                <TextInput
+                style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}
+                value={purchaseDate}
+                editable={false}
                  allowFontScaling={false}
                 />
              </View>
-           
+
               <View style={styles.section}>
                 <Text style={styles.label}>Purchase Qty<Text style={styles.asterisk}>*</Text></Text>
-                <TextInput 
-                style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}  
-                value={qty.toString()} 
+                <TextInput
+                style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}
+                value={qty.toString()}
                 editable={false}
                 allowFontScaling={false}
                  />
-              </View>           
+              </View>
 
               <View style={styles.section}>
                 <Text style={styles.label}>Receipt Date<Text style={styles.asterisk}>*</Text></Text>
                 <TextInput style={[styles.textInput, {backgroundColor: '#f0f0f0'}]}  value={currentDate} editable={false} allowFontScaling={false} />
-              </View>            
+              </View>
 
              <View style={styles.section}>
               <Text style={styles.label}>Reciept Qty<Text style={styles.asterisk}>*</Text></Text>
@@ -460,7 +388,7 @@ const Recieving = () => {
                                   const message = numericValue > qty
                                     ? "Quantity entered cannot be more than available quantity."
                                     : "Quantity must be greater than 0.";
-                                
+
                                   // Using your custom alert component (recommended for consistency)
                                   setAlert({
                                     visible: true,
@@ -468,9 +396,9 @@ const Recieving = () => {
                                     message: message,
                                     type: "error",
                                   });
-                                
+
                                 setQtyEntered('');
-                                  return; 
+                                  return;
                                 }
                           }
                       } else {
@@ -483,10 +411,10 @@ const Recieving = () => {
               />
              </View>
 
-            <TouchableOpacity style={styles.saveButton} onPress={handleSave}>       
-                <Text style={styles.saveButtonText}>Save</Text>
+            <TouchableOpacity style={styles.saveButton} onPress={handleSave}>                
+                     {loading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveButtonText}>Save</Text>}
             </TouchableOpacity>
-       
+
         <AlertWithIcon
          visible={alert.visible}
          title={alert.title}
@@ -504,13 +432,13 @@ const styles = StyleSheet.create({
         backgroundColor: '#fff',
         padding: 8,
     },
-    section: {        
-        marginBottom: 6       
+    section: {
+        marginBottom: 6
     },
     selectedText: {
         marginTop: 20,
         fontSize: 16,
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
     buttonLov: {
@@ -529,7 +457,7 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: '500',
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
     label: {
@@ -539,13 +467,13 @@ const styles = StyleSheet.create({
         paddingVertical: 3,
         color: '#424242',
         fontWeight: '400',
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
     asterisk: {
         color: 'red',
         fontSize: 15,
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
     modal_container: {
@@ -554,13 +482,13 @@ const styles = StyleSheet.create({
         marginBottom: 5,
     },
     modalContainer: {
-        flex: 1,       
-        justifyContent: 'center',      
+        flex: 1,
+        justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
     },
     modalContent: {
-        flex: 1,        
+        flex: 1,
         width: '84%',
         maxHeight: 400, // Set the height of the modal
         backgroundColor: '#e4e4e4',
@@ -577,7 +505,7 @@ const styles = StyleSheet.create({
         color: '#000',
         backgroundColor: '#e4e4e4',
         fontWeight: 500,
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
         flex: 1,
         //color: "#1e3a8a", // deep blue
         paddingVertical: 4,
@@ -597,7 +525,7 @@ const styles = StyleSheet.create({
         flex: 1,
         textAlign: 'center',
         fontSize: 14,
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
         color: '#fff',
         borderRightWidth: 1,
         borderColor: "rgba(255,255,255,1)",
@@ -607,14 +535,14 @@ const styles = StyleSheet.create({
         flexGrow: 0, // This makes the FlatList take the available space
         width: 600,
         backgroundColor: '#ffffff',
-    },    
+    },
     row: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         borderBottomWidth: 1,
         borderColor: '#ccc',
         alignItems: "center",
-    },   
+    },
     cell: {
         flex: 1,
         backgroundColor: '#f5f5f5',
@@ -624,7 +552,7 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
         borderRightWidth: 1,
         borderColor: '#ccc',
-    },   
+    },
     footer: {
         flexDirection: "row",
         justifyContent: "flex-start",
@@ -639,7 +567,7 @@ const styles = StyleSheet.create({
         color: "#555",
         fontWeight: "500",
     },
-    
+
     textInput: {
         height: 40,
         fontSize: 15,
@@ -650,7 +578,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         //marginBottom: 10,
         minHeight: 35,
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
     saveButton: {
@@ -665,7 +593,7 @@ const styles = StyleSheet.create({
         //shadowColor: '#0368ff', // Color of the shadow
         shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
         shadowOpacity: 0.1, // Transparency of the shadow
-        shadowRadius: 5, // Blur effect of the shadow        
+        shadowRadius: 5, // Blur effect of the shadow
         // Shadow for Android
         elevation: 5, // Elevation for Android shadow
     },
@@ -673,7 +601,7 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: '400',
-        letterSpacing: 0.3, 
+        letterSpacing: 0.3,
 
     },
 });

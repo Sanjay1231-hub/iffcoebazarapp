@@ -7,11 +7,11 @@ import AlertWithIcon from '../Component/AlertWithIcon';
 const LeaveWithoutPay = () => {
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [reason, setReason] = useState('');
   const [showFromDatePicker, setShowFromDatePicker] = useState(false);
   const [showToDatePicker, setShowToDatePicker] = useState(false);
-   const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" }); 
+  const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" }); 
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleFromDateChange = (event, date) => {
     setShowFromDatePicker(false);
@@ -29,133 +29,116 @@ const LeaveWithoutPay = () => {
   
 
   const handleSubmit = async () => {
-    if (!fromDate) {
-       setAlert({ visible: true, title: "Validation Error", message: "Please select from date.", type: "warning" });
-      return;
-    }
-    if (!toDate) {
-       setAlert({ visible: true, title: "Validation Error", message: "Please select to date.", type: "warning" });
-      return;
-    }
-    if (!reason) {
-       setAlert({ visible: true, title: "Validation Error", message: "Please fill remark field.", type: "warning" });
-      return;
-    }
-    
+    // 🔒 Prevent multiple clicks
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
 
-    let frdt = formatDate(fromDate)
-    //console.log("From Date is ", frdt);
+        if (!fromDate) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select from date.", type: "warning" });
+          return;
+        }
+        if (!toDate) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please select to date.", type: "warning" });
+          return;
+        }
+        if (!reason) {
+          setAlert({ visible: true, title: "Validation Error", message: "Please fill remark field.", type: "warning" });
+          return;
+        }    
 
-    const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+        const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
         const loggedUser = await AsyncStorage.getItem('username');
 
         if (!loggedInEmpStore || !loggedUser) {
             setAlert({ visible: true, title: "Error", message: "No store or user found.", type: "error" });
-            setLoading(false);
             return;
         }
+             
+        const postData = {
+          token: "IEBL0001",
+          apiId: "42",
+          inApiParameters: [
+            { label: 'P_PERSONAL_NO', value: loggedUser },
+            { label: 'P_LWP_FROM_DT', value: formatDate(fromDate) },
+            { label: 'P_LWP_TO_DT', value: formatDate(toDate) },
+            { label: 'P_APPLICANT_REMARK', value: reason }
+          ],
+        };
+      
+        const response = await fetch('https://ebazarapi.iffco.in/API', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'ReactNativeApp/1.0',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(postData),
+        });
+      
+        const responseText = await response.text();
+      
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+      
+        let result;
+        try {
+          result = JSON.parse(responseText);
+          //console.log("Parsed API result:", result);
+        } catch (parseError) {
+          //console.error('Error parsing server response:', parseError);
+          setAlert({
+            visible: true,
+            title: "Error",
+            message: "Failed to parse server response.",
+            type: "error",
+          });
+          return;
+        }
 
-               try {
-            const postData = {
-              token: "IEBL0001",
-              apiId: "42",
-              inApiParameters: [
-                { label: 'P_PERSONAL_NO', value: loggedUser },
-                { label: 'P_LWP_FROM_DT', value: formatDate(fromDate) },
-                { label: 'P_LWP_TO_DT', value: formatDate(toDate) },
-                { label: 'P_APPLICANT_REMARK', value: reason }
-              ],
-            };
-          
-            const response = await fetch('https://ebazarapi.iffco.in/API', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'User-Agent': 'ReactNativeApp/1.0',
-                'Accept': 'application/json',
-              },
-              body: JSON.stringify(postData),
-            });
-          
-            const responseText = await response.text();
-          
-            if (!response.ok) {
-              throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-          
-            let result;
-            try {
-              result = JSON.parse(responseText);
-              //console.log("Parsed API result:", result);
-            } catch (parseError) {
-              //console.error('Error parsing server response:', parseError);
-              setAlert({
-                visible: true,
-                title: "Error",
-                message: "Failed to parse server response.",
-                type: "error",
-              });
-              return;
-            }
+        const out = result.output?.OUT_PARAM_1;
+        if (out) {
 
-
-
-            const out = result.output?.OUT_PARAM_1;
-            if (out) {
-
-              const outVal = out.toString().trim();
-              if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
-                // Oracle error → show warning
-                setAlert({
-                  visible: true,
-                  title: "Warning",
-                  message: outVal, // remove "Error:" prefix if present
-                  type: "warning",
-                });
-              } else {
-                // Success case
-                setAlert({
-                  visible: true,
-                  title: "Success",
-                  message: outVal,
-                  type: "success",
-                });
-              }
-              //setAlert({ visible: true, title: 'Success', message: out, type: 'success' });
-              // Reset form
-              setFromDate('');
-                      setToDate('');
-                      setReason('');
-            } else {
-              throw new Error('Unexpected server response');
-            }
-          
-            // const responseData = result.output;
-          
-            // if (responseData?.OUT_PARAM_1) {
-            //   setAlert({ visible: true, title: "Success", message: responseData.OUT_PARAM_1, type: "success" });
-          
-            //   // Reset form fields
-            //   setFromDate('');
-            //   setToDate('');
-            //   setReason('');
-              
-            // } else {
-            //   setAlert({ visible: true, title: "Error", message: "Unexpected server response.", type: "error" });
-            // }
-          
-          } catch (error) {
-            //console.error("API error:", error);
+          const outVal = out.toString().trim();
+          if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+            // Oracle error → show warning
             setAlert({
               visible: true,
-              title: "Error",
-              message: error.message || "An error occurred while leave apply.",
-              type: "error"
+              title: "Warning",
+              message: outVal, // remove "Error:" prefix if present
+              type: "warning",
             });
-          } finally {
-            setLoading(false);
+          } else {
+            // Success case
+            setAlert({
+              visible: true,
+              title: "Success",
+              message: outVal,
+              type: "success",
+            });
           }
-    //Alert.alert('Success', 'Your leave application has been submitted.');
+          //setAlert({ visible: true, title: 'Success', message: out, type: 'success' });
+          // Reset form
+          setFromDate('');
+                  setToDate('');
+                  setReason('');
+        } else {
+          throw new Error('Unexpected server response');
+        }
+      
+      
+      } catch (error) {
+        //console.error("API error:", error);
+        setAlert({
+          visible: true,
+          title: "Error",
+          message: error.message || "An error occurred while leave apply.",
+          type: "error"
+        });
+      } finally {
+          setIsSubmitting(false);
+      }
   };
 
   const formatDate = (date) => {
@@ -207,9 +190,21 @@ const LeaveWithoutPay = () => {
         allowFontScaling={false}
       />
       <View style={styles.buttonContainer}>
-        <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+        {/* <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
           <Text style={styles.submitText}>Submit</Text>
-        </TouchableOpacity>        
+        </TouchableOpacity>      */}
+          <TouchableOpacity
+                            style={[
+                                styles.submitButton,
+                                isSubmitting && styles.saveButtonDisabled
+                            ]}
+                            onPress={handleSubmit}
+                            disabled={isSubmitting}
+                            >
+                            <Text style={styles.submitText}>
+                                {isSubmitting ? "Submiting..." : "Submit"}
+                            </Text>
+                        </TouchableOpacity>   
       </View>
        <AlertWithIcon
          visible={alert.visible}
@@ -289,6 +284,10 @@ const styles = StyleSheet.create({
     // Shadow for Android
     elevation: 5, // Elevation for Android shadow
   },
+   saveButtonDisabled: {
+        backgroundColor: '#aaa',
+        opacity: 0.6,
+    },
   submitText: {
     color: '#fff',
     fontSize: 16,

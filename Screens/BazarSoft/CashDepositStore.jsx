@@ -107,14 +107,18 @@ const CashDepositStore = () => {
     };
 
     const handleSave = async () => {
+        if (saving) return;
+         setSaving(true);
         const { amountEntered, slipNo } = formData;
+        console.log("formdata", formData);
 
         if (!amountEntered || !slipNo) {
             setAlert({ visible: true, title: "Validation Error", message: "Please fill all required fields!", type: "warning" });
+            setSaving(false);
             return;
         }
 
-        setSaving(true);
+       
 
         const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
 

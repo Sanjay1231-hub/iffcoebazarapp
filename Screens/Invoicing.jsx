@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef} from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, Modal, FlatList, ActivityIndicator, Alert, Linking } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons'; // Optional: for the Add icon
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -525,8 +525,12 @@ export default function Invoicing() {
         return ((parseFloat(qty) || 0) * parseFloat(rate)).toFixed(2);
     };
 
+    const submitLock = useRef(false);
+
     const handleSubmit = async () => {
         // 🔒 Prevent multiple clicks
+        if (submitLock.current) return;
+        submitLock.current = true;
         if (isSubmitting) return;
         setIsSubmitting(true);
 
@@ -695,6 +699,7 @@ export default function Invoicing() {
             });
         } finally {
             // 🔓 Re-enable Save button
+             submitLock.current = false;
             setIsSubmitting(false);
         }
     };

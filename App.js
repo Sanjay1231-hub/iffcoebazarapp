@@ -8,8 +8,6 @@ import AppNavigator from './AppNavigator';
 import LoginPage from './Screens/LoginPage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AlertWithIcon from './Component/AlertWithIcon';
-import CkeckUpdate from './Component/CheckUpdate';
-import ErrorBoundary from './Component/ErrorBoundary';
 import CheckAppUpdate from './Component/CheckAppUpdate';
 
 const AUTO_LOGOUT_TIME = 40 * 60 * 1000; // 40 minutes
@@ -339,45 +337,7 @@ useEffect(() => {
 
 
   return (
-    // <ErrorBoundary>
-
-  
-    // <SafeAreaProvider>
-    //   <TouchableWithoutFeedback
-    //     onPress={() => {
-    //       Keyboard.dismiss(); // Hide keyboard when tapping outside
-    //       resetTimer(); // Reset inactivity timer
-    //     }}
-    //   >
-       
-    //     <SafeAreaView style={{ flex: 1 }}>
-    //       {!isLoggedIn ? (
-    //         <LoginPage onLogin={handleLogin} />
-            
-    //       ) : (
-    //         <TouchableOpacity activeOpacity={1} style={{ flex: 1 }} onPress={resetTimer}>
-    //           <AppNavigator onLogout={handleLogout} userType={userType} />
-               
-                
-    //         </TouchableOpacity>
-            
-    //       )}          
-         
-    //           <CkeckUpdate/>
-
-    //       <AlertWithIcon
-    //         visible={alert.visible}
-    //         title={alert.title}
-    //         message={alert.message}
-    //         type={alert.type}
-    //         onClose={() => setAlert({ ...alert, visible: false })}
-    //       />
-    //     </SafeAreaView>
-       
-    //   </TouchableWithoutFeedback>
-    // </SafeAreaProvider>
-    //   </ErrorBoundary>
-
+    
     <SafeAreaProvider>
       <TouchableWithoutFeedback onPress={() => { Keyboard.dismiss(); resetTimer(); }}>
         <View style={{ flex: 1 }}>
@@ -388,8 +348,7 @@ useEffect(() => {
               <AppNavigator onLogout={handleLogout} userType={userType} />
             </TouchableOpacity>
           )}
-
-          {/* <CkeckUpdate /> */}
+      
           <CheckAppUpdate />
 
           <AlertWithIcon
