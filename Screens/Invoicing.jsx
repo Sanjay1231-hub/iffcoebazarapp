@@ -50,7 +50,7 @@ export default function Invoicing() {
     const navigation = useNavigation();    
 
     // Fetch Order ID from API on page load
-    const fetchOrderId = async () => {
+    const generateOrderId = async () => {
        
         try {
            
@@ -113,7 +113,7 @@ export default function Invoicing() {
 
     // Fetch Order ID when the component mounts
     useEffect(() => {
-        fetchOrderId();
+        generateOrderId();
     }, []);
 
     const formatDate = (dateString) => {
@@ -377,7 +377,12 @@ export default function Invoicing() {
         setSelectedTab((prevTab) => (prevTab === 'payment' ? null : 'payment'));
         
     };
-    // Function to add a new row
+    // Function to add a new row   
+
+    
+    // Add a new row if validation passes
+  
+
     const addRow = () => {
         // Check if the previous row is empty
         const lastRow = rows[rows.length - 1];
@@ -400,20 +405,7 @@ export default function Invoicing() {
                 return;
             }
         }
-    
-        // Add a new row if validation passes
-        const newRow = {
-            id: (rows.length + 1).toString(),
-            prdname: '',
-            productcode: '',
-            bagcode: '',
-            rate: '',
-            rateId: '',
-            batch: '',
-            qty: '',
-            value: '',
-            batchReq: ''
-        };      
+        
 
         // Validation function
         const isValid = (value) => value !== null && value !== undefined && value !== '';
@@ -452,11 +444,37 @@ export default function Invoicing() {
 
         if (validationFailed) return; // Stop execution if validation failed
 
+          const newRow = {
+            id: (rows.length + 1).toString(),
+            prdname: '',
+            productcode: '',
+            bagcode: '',
+            rate: '',
+            rateId: '',
+            batch: '',
+            qty: '',
+            value: '',
+            batchReq: ''
+        };  
     
         setRows([...rows, newRow]);
     };  
 
     const selectProduct = (product, rowId) => {      
+       // 🛑 Prevent duplicate products in invoice
+        const isDuplicate = rows.some(
+            r => r.productcode === product.PRD_CD && r.id !== rowId
+        );
+
+        if (isDuplicate) {
+            setAlert({
+            visible: true,
+            title: "Duplicate Product",
+            message: "This product is already added in the invoice.",
+            type: "warning",
+            });
+            return;   // ⛔ stop here — do not allow selection
+        }
                
         setRows(prevRows => 
             prevRows.map(row => 
@@ -476,6 +494,8 @@ export default function Invoicing() {
                     : row
             )
         );
+
+        
         // Set the selected product and bag codes
         setSelectedProductCode(product.PRD_CD);
         setSelectedBagCode(product.BAG_CD);    
@@ -524,6 +544,8 @@ export default function Invoicing() {
     const calculateValue = (qty, rate) => {
         return ((parseFloat(qty) || 0) * parseFloat(rate)).toFixed(2);
     };
+
+  
 
     const submitLock = useRef(false);
 
@@ -576,9 +598,10 @@ export default function Invoicing() {
             }
 
             /* ================= API SUBMISSION ================= */
+            //console.log("rows no is", rows);
             for (let row of rows) {
                 const dataToSubmit = [
-                    { label: "P_ORDER_ID", value: orderId },
+                    { label: "P_ORDER_ ID", value: orderId },
                     { label: "P_PRODUCTCODE", value: row.productcode },
                     { label: "P_QUANTITY", value: row.qty },
                     { label: "P_PACKING", value: row.bagcode },
@@ -669,26 +692,28 @@ export default function Invoicing() {
             setSendWhatsapp(false);
             setSearchQuery('');
             setSearchPrdQuery('');
+            setRows([]);  
 
-            setRows(prevRows =>
-                prevRows.map(row => ({
-                    ...row,
-                    prdname: '',
-                    productcode: '',
-                    bagcode: '',
-                    rate: '',
-                    rateId: '',
-                    qty: '',
-                    batch: '',
-                    value: '',
-                    batchReq: ''
-                }))
-            );
+            const createEmptyRow = (rowNo = 1) => ({
+                id: rowNo,                 // Row number
+                prdname: '',
+                productcode: '',
+                bagcode: '',
+                rate: '',
+                rateId: '',
+                qty: '',
+                batch: '',
+                value: '',
+                batchReq: ''
+            });
+
+            setRows([createEmptyRow(1)]);
 
             /* ================= WHATSAPP ================= */
             if (sendWhatsapp) {
             await sendWhatsappInvoice();
             }
+            await generateOrderId();
 
         } catch (error) {
             setAlert({
@@ -1187,7 +1212,7 @@ export default function Invoicing() {
                                     <Ionicons name="search" size={20} color="white" />                                   
                                 </TouchableOpacity>
                                 <TextInput
-                                    style={[styles.input, { width: '98%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 37, marginLeft: -28}]}
+                                    style={[styles.input, { width: '93%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 17, marginLeft: -10}]}
                                     placeholder="--Select Product--"
                                     value={item.prdname}
                                     placeholderTextColor="#a3a3a3"
