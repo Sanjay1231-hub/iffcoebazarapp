@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, Modal, FlatList, ActivityIndicator, Alert } from 'react-native';
+import React, { useState, useEffect, useRef} from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, Modal, FlatList, ActivityIndicator, Alert, Linking } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons'; // Optional: for the Add icon
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, AntDesign } from '@expo/vector-icons';
 import AlertWithIcon from '../Component/AlertWithIcon';
 import { useNavigation } from '@react-navigation/native';
+
 
 export default function Invoicing() {
     const data = new Array(1).fill(null).map((_, index) => `Item ${index}`);
@@ -42,13 +43,14 @@ export default function Invoicing() {
     const [orderId, setOrderId] = useState(null); // State to store orderId
     const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
     const [sendWhatsapp, setSendWhatsapp] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
 
-      const navigation = useNavigation();
+    const navigation = useNavigation();    
 
     // Fetch Order ID from API on page load
-    const fetchOrderId = async () => {
+    const generateOrderId = async () => {
        
         try {
            
@@ -111,7 +113,7 @@ export default function Invoicing() {
 
     // Fetch Order ID when the component mounts
     useEffect(() => {
-        fetchOrderId();
+        generateOrderId();
     }, []);
 
     const formatDate = (dateString) => {
@@ -375,7 +377,12 @@ export default function Invoicing() {
         setSelectedTab((prevTab) => (prevTab === 'payment' ? null : 'payment'));
         
     };
-    // Function to add a new row
+    // Function to add a new row   
+
+    
+    // Add a new row if validation passes
+  
+
     const addRow = () => {
         // Check if the previous row is empty
         const lastRow = rows[rows.length - 1];
@@ -398,20 +405,7 @@ export default function Invoicing() {
                 return;
             }
         }
-    
-        // Add a new row if validation passes
-        const newRow = {
-            id: (rows.length + 1).toString(),
-            prdname: '',
-            productcode: '',
-            bagcode: '',
-            rate: '',
-            rateId: '',
-            batch: '',
-            qty: '',
-            value: '',
-            batchReq: ''
-        };      
+        
 
         // Validation function
         const isValid = (value) => value !== null && value !== undefined && value !== '';
@@ -450,11 +444,37 @@ export default function Invoicing() {
 
         if (validationFailed) return; // Stop execution if validation failed
 
+          const newRow = {
+            id: (rows.length + 1).toString(),
+            prdname: '',
+            productcode: '',
+            bagcode: '',
+            rate: '',
+            rateId: '',
+            batch: '',
+            qty: '',
+            value: '',
+            batchReq: ''
+        };  
     
         setRows([...rows, newRow]);
     };  
 
     const selectProduct = (product, rowId) => {      
+       // 🛑 Prevent duplicate products in invoice
+        const isDuplicate = rows.some(
+            r => r.productcode === product.PRD_CD && r.id !== rowId
+        );
+
+        if (isDuplicate) {
+            setAlert({
+            visible: true,
+            title: "Duplicate Product",
+            message: "This product is already added in the invoice.",
+            type: "warning",
+            });
+            return;   // ⛔ stop here — do not allow selection
+        }
                
         setRows(prevRows => 
             prevRows.map(row => 
@@ -474,6 +494,8 @@ export default function Invoicing() {
                     : row
             )
         );
+
+        
         // Set the selected product and bag codes
         setSelectedProductCode(product.PRD_CD);
         setSelectedBagCode(product.BAG_CD);    
@@ -523,71 +545,83 @@ export default function Invoicing() {
         return ((parseFloat(qty) || 0) * parseFloat(rate)).toFixed(2);
     };
 
+  
+
+    const submitLock = useRef(false);
 
     const handleSubmit = async () => {
-        // Retrieve stored values from AsyncStorage
-        const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
-        const loggedState = await AsyncStorage.getItem('stateCd');
-        // Validation function
-        const isValid = (value) => value !== null && value !== undefined && value !== '';
-        let validationFailed = false; // Flag to track validation failure
+        // 🔒 Prevent multiple clicks
+        if (submitLock.current) return;
+        submitLock.current = true;
+        if (isSubmitting) return;
+        setIsSubmitting(true);
 
-        for (let row of rows) {
-            if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
-                !isValid(row.rate) || !isValid(row.rateId) || !isValid(loggedState) || 
-                !isValid(loggedInEmpStore)) {
-                
-                setAlert({ 
-                    visible: true, 
-                    title: "Validation Error", 
-                    message: "One or more required fields are missing or invalid.", 
-                    type: "warning" 
-                });
+        try {
+            // 🔹 Get stored values
+            const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+            const loggedState = await AsyncStorage.getItem('stateCd');
+            const loggedEmpPno = await AsyncStorage.getItem('empPno');
 
-                validationFailed = true;
-                break; // Exit loop immediately when validation fails
+            const isValid = (value) =>
+            value !== null && value !== undefined && value !== '';
+
+            /* ================= VALIDATION ================= */
+            for (let row of rows) {
+                if (
+                    !isValid(row.productcode) ||
+                    !isValid(row.qty) ||
+                    !isValid(row.bagcode) ||
+                    !isValid(row.rate) ||
+                    !isValid(row.rateId) ||
+                    !isValid(loggedState) ||
+                    !isValid(loggedInEmpStore)
+                ) {
+                    setAlert({
+                    visible: true,
+                    title: "Validation Error",
+                    message: "One or more required fields are missing or invalid.",
+                    type: "warning",
+                    });
+                    return;
+                }
+
+                // ✅ Batch validation
+                if (row.batchReq === 'Y' && !isValid(row.batch)) {
+                    setAlert({
+                    visible: true,
+                    title: "Validation Error",
+                    message: "Batch is required for the selected product.",
+                    type: "warning",
+                    });
+                    return;
+                }
             }
 
-            // ✅ Check batch requirement validation
-            if (row.batchReq === 'Y' && !isValid(row.batch)) {
-                setAlert({ 
-                    visible: true, 
-                    title: "Validation Error", 
-                    message: "Batch is required for selected product.", 
-                    type: "warning" 
-                });
+            /* ================= API SUBMISSION ================= */
+            //console.log("rows no is", rows);
+            for (let row of rows) {
+                const dataToSubmit = [
+                    { label: "P_ORDER_ ID", value: orderId },
+                    { label: "P_PRODUCTCODE", value: row.productcode },
+                    { label: "P_QUANTITY", value: row.qty },
+                    { label: "P_PACKING", value: row.bagcode },
+                    { label: "P_PRODUNITPRICE", value: row.rate },
+                    { label: "P_RATE_ID", value: row.rateId },
+                    { label: "P_PAY_TYPE", value: "C" },
+                    { label: "P_STATE_CD", value: loggedState },
+                    { label: "P_FSC_CD", value: loggedInEmpStore },
+                    { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },
+                    { label: "P_CUST_ID", value: selectedCustId || "" },
+                    { label: "P_PNO", value: loggedEmpPno || "" },
+                ];
 
-                validationFailed = true;
-                break; // Exit loop immediately when batch validation fails
-            }
-        }
+                const postData = {
+                    inApiParameters: dataToSubmit,
+                    token: 'IEBL0001',
+                    apiId: '33',
+                };
+                //console.log("posted data is", postData)
 
-        if (validationFailed) return; // Stop execution if validation failed
-
-        // Continue with API submission if validation passed
-        for (let row of rows) {
-            const dataToSubmit = [
-                { label: "P_ORDER_ID", value: orderId },
-                { label: "P_PRODUCTCODE", value: row.productcode },
-                { label: "P_QUANTITY", value: row.qty },
-                { label: "P_PACKING", value: row.bagcode },
-                { label: "P_PRODUNITPRICE", value: row.rate },
-                { label: "P_RATE_ID", value: row.rateId },
-                { label: "P_PAY_TYPE", value: "C" },
-                { label: "P_STATE_CD", value: loggedState },
-                { label: "P_FSC_CD", value: loggedInEmpStore },
-                { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },// Send empty string if empty
-            ];
-            
-            const postData = {
-                inApiParameters: dataToSubmit,
-                token: 'IEBL0001',
-                apiId: '33'                       
-            };
-
-            //console.log("List of products to submit:", dataToSubmit);
-
-            try {
                 const response = await fetch('https://ebazarapi.iffco.in/API', {
                     method: 'POST',
                     headers: {
@@ -601,85 +635,297 @@ export default function Invoicing() {
                 const responseText = await response.text();
 
                 if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
+                    throw new Error(`HTTP ${response.status}`);
                 }
 
                 let result;
                 try {
-                result = JSON.parse(responseText);
-                //console.log("Parsed API result:", result);
-                } catch (parseError) {
-                //console.error('Error parsing server response:', parseError);
-                setAlert({
+                    result = JSON.parse(responseText);
+                } catch {
+                    setAlert({
                     visible: true,
                     title: "Error",
                     message: "Failed to parse server response.",
                     type: "error",
+                    });
+                    return;
+                }
+
+                const outVal = result.output?.OUT_PARAM_1?.toString().trim();
+
+                if (!outVal) {
+                    setAlert({
+                    visible: true,
+                    title: "Error",
+                    message: "Unexpected server response.",
+                    type: "error",
+                    });
+                    return;
+                }
+
+                if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+                    setAlert({
+                    visible: true,
+                    title: "Warning",
+                    message: outVal,
+                    type: "warning",
+                    });
+                    return;
+                }
+
+                // ✅ Success message (shown once)
+                setAlert({
+                    visible: true,
+                    title: "Success",
+                    message: outVal,
+                    type: "success",
                 });
-                return;
-                }
-                //const responseData = result.output;
-                const outParam = result.output?.OUT_PARAM_1;
-          
-                if (outParam) {                    
-                    const outVal = outParam.toString().trim();
-                    if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
-                        // Oracle error → show warning
-                        setAlert({
-                        visible: true,
-                        title: "Warning",
-                        message: outVal, // remove "Error:" prefix if present
-                        type: "warning",
-                        });
-                    } else {
-                        // Success case
-                        setAlert({
-                        visible: true,
-                        title: "Success",
-                        message: outVal,
-                        type: "success",
-                        });
-                    }
-                    //setAlert({ visible: true, title: "Success", message: responseData?.OUT_PARAM_1, type: "success" });
-                    // Reset customer selection
-                    setSelectedCname('');
-                    setSelectedCustId('');
-                    setSelectedCustPhone('');
-                    setSelectedCustState('');
-                    setPaymentMethod('');
-
-                    // Reset rows after successful submission
-                    setRows(prevRows => 
-                        prevRows.map(row => ({
-                            ...row,
-                            prdname: '',
-                            productcode: '',
-                            bagcode: '',
-                            rate: '',
-                            rateId: '',
-                            qty: '',
-                            batch: '',
-                            value: '',
-                            batchReq: ''
-                        }))
-                    );
-
-                } else {
-                setAlert({ visible: true, title: "Error", message: "Unexpected server response.", type: "error" });
-                }
-                //console.log("invoices saved successfully.");
-                
-            } catch (error) {
-                //console.error('Error saving data:', error);
-                setAlert({ visible: true, title: "Error", message: `There was an error saving a invoices: ${error.message}`, type: "error" });
             }
-        }        
+
+            /* ================= RESET UI AFTER SUCCESS ================= */
+            setSelectedCname('');
+            setSelectedCustId('');
+            setSelectedCustPhone('');
+            setSelectedCustState('');
+            setPaymentMethod('');
+            setShowList(false);
+            setSendWhatsapp(false);
+            setSearchQuery('');
+            setSearchPrdQuery('');
+            setRows([]);  
+
+            const createEmptyRow = (rowNo = 1) => ({
+                id: rowNo,                 // Row number
+                prdname: '',
+                productcode: '',
+                bagcode: '',
+                rate: '',
+                rateId: '',
+                qty: '',
+                batch: '',
+                value: '',
+                batchReq: ''
+            });
+
+            setRows([createEmptyRow(1)]);
+
+            /* ================= WHATSAPP ================= */
+            if (sendWhatsapp) {
+            await sendWhatsappInvoice();
+            }
+            await generateOrderId();
+
+        } catch (error) {
+            setAlert({
+            visible: true,
+            title: "Error",
+            message: `There was an error saving invoices: ${error.message}`,
+            type: "error",
+            });
+        } finally {
+            // 🔓 Re-enable Save button
+             submitLock.current = false;
+            setIsSubmitting(false);
+        }
     };
 
-    const summary = async () => {
-        // Collect all rows data into an array
 
+
+    // const handleSubmit = async () => {
+    //     // Retrieve stored values from AsyncStorage        
+    //     const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+    //     const loggedState = await AsyncStorage.getItem('stateCd');
+    //     const loggedEmpPno = await AsyncStorage.getItem('empPno');
+    //     // Validation function
+    //     const isValid = (value) => value !== null && value !== undefined && value !== '';
+    //     let validationFailed = false; // Flag to track validation failure
+
+    //     for (let row of rows) {
+    //         if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
+    //             !isValid(row.rate) || !isValid(row.rateId) || !isValid(loggedState) || 
+    //             !isValid(loggedInEmpStore)) {
+                
+    //             setAlert({ 
+    //                 visible: true, 
+    //                 title: "Validation Error", 
+    //                 message: "One or more required fields are missing or invalid.", 
+    //                 type: "warning" 
+    //             });
+
+    //             validationFailed = true;
+    //             break; // Exit loop immediately when validation fails
+    //         }
+
+    //         // ✅ Check batch requirement validation
+    //         if (row.batchReq === 'Y' && !isValid(row.batch)) {
+    //             setAlert({ 
+    //                 visible: true, 
+    //                 title: "Validation Error", 
+    //                 message: "Batch is required for selected product.", 
+    //                 type: "warning" 
+    //             });
+
+    //             validationFailed = true;
+    //             break; // Exit loop immediately when batch validation fails
+    //         }
+    //     }
+
+    //     if (validationFailed) return; // Stop execution if validation failed
+
+    //     // Continue with API submission if validation passed
+    //     for (let row of rows) {
+    //         const dataToSubmit = [
+    //             { label: "P_ORDER_ID", value: orderId },
+    //             { label: "P_PRODUCTCODE", value: row.productcode },
+    //             { label: "P_QUANTITY", value: row.qty },
+    //             { label: "P_PACKING", value: row.bagcode },
+    //             { label: "P_PRODUNITPRICE", value: row.rate },
+    //             { label: "P_RATE_ID", value: row.rateId },
+    //             { label: "P_PAY_TYPE", value: "C" },
+    //             { label: "P_STATE_CD", value: loggedState },
+    //             { label: "P_FSC_CD", value: loggedInEmpStore },
+    //             { label: "P_BATCH", value: row.batch && row.batch.trim() !== "" ? row.batch : "" },// Send empty string if empty
+    //             { label: "P_CUST_ID", value: selectedCustId },// Send empty string if empty
+    //             { label: "P_PNO", value: loggedEmpPno },// Send empty string if empty
+    //         ];
+            
+    //         const postData = {
+    //             inApiParameters: dataToSubmit,
+    //             token: 'IEBL0001',
+    //             apiId: '33'                       
+    //         };
+
+    //         // console.log("List of products to submit:", dataToSubmit);
+
+    //         try {
+    //             const response = await fetch('https://ebazarapi.iffco.in/API', {
+    //                 method: 'POST',
+    //                 headers: {
+    //                 'Content-Type': 'application/json',
+    //                 'User-Agent': 'ReactNativeApp/1.0',
+    //                 'Accept': 'application/json',
+    //                 },
+    //                 body: JSON.stringify(postData),
+    //             });
+
+    //             const responseText = await response.text();
+
+    //             if (!response.ok) {
+    //                 const errorData = await response.json();
+    //                 throw new Error(`HTTP error! Status: ${response.status}. Message: ${errorData.message}`);
+    //             }
+
+    //             let result;
+    //             try {
+    //             result = JSON.parse(responseText);
+    //             //console.log("Parsed API result:", result);
+    //             } catch (parseError) {
+    //             //console.error('Error parsing server response:', parseError);
+    //             setAlert({
+    //                 visible: true,
+    //                 title: "Error",
+    //                 message: "Failed to parse server response.",
+    //                 type: "error",
+    //             });
+    //             return;
+    //             }
+    //             //const responseData = result.output;
+    //             const outParam = result.output?.OUT_PARAM_1;
+          
+    //             if (outParam) {                    
+    //                 const outVal = outParam.toString().trim();
+    //                 if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+    //                     // Oracle error → show warning
+    //                     setAlert({
+    //                     visible: true,
+    //                     title: "Warning",
+    //                     message: outVal, // remove "Error:" prefix if present
+    //                     type: "warning",
+    //                     });
+    //                 } else {
+    //                     // Success case
+    //                     setAlert({
+    //                     visible: true,
+    //                     title: "Success",
+    //                     message: outVal,
+    //                     type: "success",
+    //                     });
+    //                 }
+    //                 //setAlert({ visible: true, title: "Success", message: responseData?.OUT_PARAM_1, type: "success" });
+    //                 // Reset customer selection
+    //                 setSelectedCname('');
+    //                 setSelectedCustId('');
+    //                 setSelectedCustPhone('');
+    //                 setSelectedCustState('');
+    //                 setPaymentMethod('');
+    //                 setShowList(false);
+    //                 setSendWhatsapp(false);
+    //                 setSearchQuery('');
+    //                 setSearchPrdQuery('');
+
+    //                 // Reset rows after successful submission
+    //                 setRows(prevRows => 
+    //                     prevRows.map(row => ({
+    //                         ...row,
+    //                         prdname: '',
+    //                         productcode: '',
+    //                         bagcode: '',
+    //                         rate: '',
+    //                         rateId: '',
+    //                         qty: '',
+    //                         batch: '',
+    //                         value: '',
+    //                         batchReq: ''
+    //                     }))
+    //                 );
+
+    //             } else {
+    //             setAlert({ visible: true, title: "Error", message: "Unexpected server response.", type: "error" });
+    //             }
+    //             //console.log("invoices saved successfully.");
+                
+    //         } catch (error) {
+    //             //console.error('Error saving data:', error);
+    //             setAlert({ visible: true, title: "Error", message: `There was an error saving a invoices: ${error.message}`, type: "error" });
+    //         } finally {
+    //             setLoading(false);
+    //         }
+    //     }      
+    //     //console.log(sendWhatsapp)
+        
+    //     // 2️⃣ Call WhatsApp API ONLY if checked
+    //     if (sendWhatsapp) {
+    //         await sendWhatsappInvoice();
+    //     }
+    //     // // Optional: small delay so user sees success message
+    //     // setTimeout(() => {
+    //     //     navigation.goBack(); // ⬅️ Same as header back arrow
+    //     // }, 800);
+
+    // };
+
+    const sendWhatsappInvoice = async () => {
+        // console.log("whatsapp message sent");
+        const url ='https://ebazar.iffco.coop/api/job/SendInvoices?invoiceType=B2C%20INVOICE&sendFlag=Y';
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+            'Content-Type': 'application/json',
+            },
+        });
+
+        const text = await response.text();
+        //console.log("Response from whatsapp api", text);
+
+        if (!response.ok) {
+            throw new Error(text || 'Failed to send WhatsApp invoice');
+        }
+
+        return text;
+    }; 
+
+
+    const  summary = async () => {
         const isValid = (value) => value !== null && value !== undefined && value !== '';
 
         let validationFailed = false; // Flag to track validation failure
@@ -699,7 +945,7 @@ export default function Invoicing() {
                 break; // Exit loop immediately when validation fails
             }
 
-            //  Check batch requirement validation
+           
             if (row.batchReq === 'Y' && !isValid(row.batch)) {
                 setAlert({ 
                     visible: true, 
@@ -724,21 +970,47 @@ export default function Invoicing() {
             QTY: row.qty
         }));
 
-        // Calculate totals
-        //const totalQty = summarydata.reduce((sum, item) => sum + item.QTY, 0);
-        //const totalValue = summarydata.reduce((sum, item) => sum + item.VALUE, 0);
         
-        // Update the summary data if showList is already true
         if (showList) {
             setSummaryDetail(summarydata); // Update the list when it is already shown
-            //setSummaryTotal(totalValue); // Update the list when it is already shown
+            
         } else {
-            // Toggle the showList state to true (if it is false) and set the data
+           
             setShowList(true);
-            setSummaryDetail(summarydata);
-             //setSummaryTotal(totalValue); // Update the list when it is already shown
+            setSummaryDetail(summarydata);            
         }
     };
+
+     useEffect(() => {
+        if (!rows.length) return;
+
+        const isValid = (value) => value !== null && value !== undefined && value !== '';
+
+        for (let row of rows) {
+            if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
+                !isValid(row.rate) || !isValid(row.rateId)) {
+            return; // stop auto-refresh if incomplete row
+            }
+
+            if (row.batchReq === 'Y' && !isValid(row.batch)) {
+            return;
+            }
+        }
+
+        // Auto-generate summary when rows change
+        const summarydata = rows.map(row => ({
+            PRD_DESC: row.prdname,
+            PRD_CD: row.productcode,
+            RATE: row.rate,
+            BATCH: row.batch,
+            VALUE: row.value,
+            QTY: row.qty
+        }));
+
+        setSummaryDetail(summarydata);
+        //setShowList(true);
+
+        }, [rows]);
 
     const handleCustomerSelect = (customer) => {
         setSelectedCname(customer.CNAME); // For example, setting the name in the input field
@@ -757,6 +1029,7 @@ export default function Invoicing() {
     };
 
     const openModalProd = () => {
+        //console.log("button preesed");
         fetchProduct();
         setProdModalVisible(true);
     };
@@ -798,7 +1071,7 @@ export default function Invoicing() {
     };
     const openPaymentModal = () => {
         setPaymentModalVisible(true);
-        setLoading(false);
+		setLoading(false);
         //summary();
     };
     // Calculate the total value
@@ -914,6 +1187,7 @@ export default function Invoicing() {
         }));
         
         setRows(reIndexedRows);
+        //summary();
     };
   return (    
     <FlatList
@@ -931,7 +1205,7 @@ export default function Invoicing() {
             <Text style={styles.tabheader}>Product<Text style={styles.asterisk}> *</Text></Text>  
             <TouchableOpacity  onPress={toggleProductTab}>
                 <View style={[styles.inputContainer, {marginBottom: 3, paddingRight: 15}]}>    
-                        <AntDesign name='shopping-cart' size={24} color="#3d89fc" />           
+                        <AntDesign name='shopping-cart' size={24} color="#319bffff" />           
                         <TextInput
                             style={styles.textInput}
                             placeholder="Select Products"
@@ -939,7 +1213,7 @@ export default function Invoicing() {
                             editable={false}
                             allowFontScaling={false}
                         />            
-                        <AntDesign name={selectedTab === 'product' ? 'up' : 'down'} size={20} color="#3d89fc" />
+                        <AntDesign name={selectedTab === 'product' ? 'up' : 'down'} size={20} color="#319bffff" />
                 </View>
             </TouchableOpacity>
 
@@ -962,7 +1236,7 @@ export default function Invoicing() {
                                     <Ionicons name="search" size={20} color="white" />                                   
                                 </TouchableOpacity>
                                 <TextInput
-                                    style={[styles.input, { width: '99%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 37, marginLeft: -32}]}
+                                    style={[styles.input, { width: '93%', color: '#333', backgroundColor: '#f0f0f0', paddingLeft: 17, marginLeft: -10}]}
                                     placeholder="--Select Product--"
                                     value={item.prdname}
                                     placeholderTextColor="#a3a3a3"
@@ -1027,10 +1301,10 @@ export default function Invoicing() {
                                             </View>
 
                                             <View style={styles.header}>                           
-                                                <Text style={[styles.headerText, { flex: 4, textAlign: 'center' }]}>Product Name</Text>
-                                                <Text style={[styles.headerText, { flex: 1, textAlign: 'center' }]}>Prod. Cd.</Text>
-                                                <Text style={[styles.headerText, { flex: 1, textAlign: 'center' }]}>Bag Cd.</Text>
-                                                <Text style={[styles.headerText, { flex: 1, textAlign: 'center' }]}>Stock</Text>                        
+                                                <Text style={[styles.headerText, { flex: 4.2, textAlign: 'center' }]}>Product Name</Text>
+                                                <Text style={[styles.headerText, { flex: 1.5, textAlign: 'center' }]}>Prod. Cd.</Text>
+                                                <Text style={[styles.headerText, { flex: 1.5, textAlign: 'center' }]}>Bag Cd.</Text>
+                                                <Text style={[styles.headerText, { flex: 1.1, textAlign: 'center' }]}>Stock</Text>                        
                                             </View>
                                             {/* Loading Indicator */}
                                             {loading ? (
@@ -1051,10 +1325,10 @@ export default function Invoicing() {
                                                                     <Text style={[styles.cell, { flex: 4.7, textAlign: 'left' }]}>
                                                                     {item.PRD_DESC || 'No Data'}
                                                                     </Text> 
-                                                                    <Text style={[styles.cell, { flex: 1, textAlign: 'left' }]}>
+                                                                    <Text style={[styles.cell, { flex: 1.5, textAlign: 'left' }]}>
                                                                     {item.PRD_CD || 'No Prd Code'}
                                                                     </Text>
-                                                                    <Text style={[styles.cell, { flex: 1, textAlign: 'left' }]}>
+                                                                    <Text style={[styles.cell, { flex: 1.5, textAlign: 'left' }]}>
                                                                     {item.BAG_CD || 'No Prd Code'}
                                                                     </Text>
                                                                     <Text style={[styles.cell, { flex: 1, textAlign: 'right' }]}>
@@ -1312,7 +1586,7 @@ export default function Invoicing() {
         <Text style={[styles.tabheader,{marginTop: 10,}]}>Customer<Text style={styles.asterisk}> *</Text></Text> 
         <TouchableOpacity onPress={toggleCustomerTab}>
             <View style={[styles.inputContainer, {marginBottom: 3, paddingRight: 15}]}>               
-                <AntDesign name='user' size={24} color="#3d89fc" />                
+                <AntDesign name='user' size={24} color="#319bffff" />                
                 <TextInput
                 style={styles.textInput}
                 placeholder="Select Customer"
@@ -1320,7 +1594,7 @@ export default function Invoicing() {
                 editable={false}
                  allowFontScaling={false}
                 />            
-                <AntDesign name={selectedTab === 'customer' ? 'up' : 'down'} size={20} color="#3d89fc" />   
+                <AntDesign name={selectedTab === 'customer' ? 'up' : 'down'} size={20} color="#319bffff" />   
             </View>
         </TouchableOpacity>
 
@@ -1407,17 +1681,17 @@ export default function Invoicing() {
                     <View style={styles.Custrow}>
                         <Text style={[styles.label, { marginRight: 40}]}>ID:</Text>
                         <TextInput
-                            style={[styles.input, { width: '85%', color: '#333', backgroundColor: '#f0f0f0' }]}
+                            style={[styles.input, { width: '84%', color: '#333', backgroundColor: '#f0f0f0' }]}
                             value={selectedCustId}
                             editable={false}
-                             allowFontScaling={false}
+                            allowFontScaling={false}
                         />
                     </View>
                     {/* Phone Row */}
                     <View style={styles.Custrow}>
                         <Text style={[styles.label, { marginRight: 11}]}>Phone:</Text>
                         <TextInput
-                            style={[styles.input, { width: '85%', color: '#333', backgroundColor: '#f0f0f0' }]}
+                            style={[styles.input, { width: '84%', color: '#333', backgroundColor: '#f0f0f0' }]}
                             value={selectedCustPhone}
                             editable={false}
                              allowFontScaling={false}
@@ -1428,7 +1702,7 @@ export default function Invoicing() {
                     <View style={styles.Custrow}>
                         <Text style={[styles.label, { marginRight: 20}]}>State:</Text>
                         <TextInput
-                            style={[styles.input, { width: '85%', color: '#333', backgroundColor: '#f0f0f0' }]}
+                            style={[styles.input, { width: '84%', color: '#333', backgroundColor: '#f0f0f0' }]}
                             value={selectedCustState}
                             editable={false}
                              allowFontScaling={false}
@@ -1444,7 +1718,7 @@ export default function Invoicing() {
         <Text style={[styles.tabheader,{marginTop: 10}]}>Payment<Text style={styles.asterisk}> *</Text></Text>  
         <TouchableOpacity onPress={togglePaymentTab}>
             <View style={[styles.inputContainer, {marginBottom: 3, paddingRight: 15}]}>            
-                <AntDesign name='wallet' size={24} color="#3d89fc" />                
+                <AntDesign name='wallet' size={24} color="#319bffff" />                
                 <TextInput
                 style={styles.textInput}
                 placeholder="Payment Method"
@@ -1452,7 +1726,7 @@ export default function Invoicing() {
                 editable={false}
                  allowFontScaling={false}
                 />            
-                <AntDesign name={selectedTab === 'payment' ? 'up' : 'down'} size={20} color="#3d89fc" />   
+                <AntDesign name={selectedTab === 'payment' ? 'up' : 'down'} size={20} color="#319bffff" />   
             </View>
         </TouchableOpacity>
 
@@ -1495,9 +1769,9 @@ export default function Invoicing() {
                                 {loading ? (
                                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                                         <View style={{ transform: [{ scale: 0.6 }] }}>
-          <ActivityIndicator size={50} color="#4a80f5" />
-        </View>
-                                    </View>
+                                <ActivityIndicator size={50} color="#4a80f5" />
+                                </View>
+                                                            </View>
                                 ) : (
 
                                 <FlatList
@@ -1606,10 +1880,35 @@ export default function Invoicing() {
                     </View>
                 </View>
             )}
+
+        <TouchableOpacity
+            style={styles.checkboxRow}
+            onPress={() => setSendWhatsapp(!sendWhatsapp)}
+            >
+            <View style={[styles.checkbox, sendWhatsapp && styles.checkboxChecked]}>
+                {sendWhatsapp && <Text style={styles.checkMark}>✓</Text>}
+            </View>
+
+            <Text style={styles.checkboxLabel}>Send invoice on WhatsApp (Yes/No)</Text>
+        </TouchableOpacity>
+
                    
-        <TouchableOpacity style={styles.saveButton} onPress={handleSubmit}>       
+        {/* <TouchableOpacity style={styles.saveButton} onPress={handleSubmit}>       
             <Text style={styles.saveButtonText}>Save Invoice</Text>
-        </TouchableOpacity> 
+        </TouchableOpacity>  */}
+        <TouchableOpacity
+            style={[
+                styles.saveButton,
+                isSubmitting && styles.saveButtonDisabled
+            ]}
+            onPress={handleSubmit}
+            disabled={isSubmitting}
+            >
+            <Text style={styles.saveButtonText}>
+                {isSubmitting ? "Saving..." : "Save Invoice"}
+            </Text>
+        </TouchableOpacity>
+
         {/* Reusable Custom Alert */}
       <AlertWithIcon
         visible={alert.visible}
@@ -1678,10 +1977,6 @@ const styles = StyleSheet.create({
         marginTop: 0,
         justifyContent: 'center',
       
-        // padding: 3,
-        // borderColor: '#ccc',
-        // borderWidth: 1,
-        // borderRadius: 4,
     }, 
     tabheader: {
         fontSize: 16,
@@ -1689,7 +1984,7 @@ const styles = StyleSheet.create({
         width: '100%',       
         paddingVertical: 3,        
         paddingHorizontal: 6,       
-        backgroundColor: '#208cf3',       
+        backgroundColor: '#319bffff',       
         color: '#fff',
         // Shadow for iOS
         shadowColor: '#000', // Color of the shadow
@@ -1756,24 +2051,29 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },    
     modalItem: {
-        fontSize: 16,
+        fontSize: 15,
         letterSpacing: 0.3,
         padding: 10,
         borderBottomWidth: 1,
         borderBottomColor: '#ccc',
     },
     searchInput: {
-        height: 37,
+        minHeight: 36,
+        paddingVertical: 6,
+        //paddingHorizontal: 10,
         fontSize: 15,
-        letterSpacing: 0.3,
-        color: '#333',
-      },
+        lineHeight: 22,
+        letterSpacing: 0.25,
+        color: '#333333',
+        backgroundColor: '#FFFFFF',
+        borderRadius: 4,
+        },
     cell: {
         flex: 1,
         textAlign: 'right',
-        paddingRight: 5,
-        paddingVertical: 5,
-        paddingLeft: 5,
+        //paddingRight: 5,
+        paddingVertical: 6,
+        paddingHorizontal: 5,
         borderRightWidth: 1,
         borderColor: '#ccc',
         width: '100%',
@@ -1785,14 +2085,14 @@ const styles = StyleSheet.create({
         borderBottomColor: '#333',
         //borderBottomWidth: 1,
         marginBottom: 5,
-        padding: 3,
+        padding: 2,
         borderColor: '#ccc',
-        borderWidth: 1,
+        //borderWidth: 1,
         borderRadius: 4,
     },   
     textInput: {
         flex: 1, // allow it to expand between icons
-        fontSize: 16,
+        fontSize: 15,
         color: '#000',
         paddingVertical: 0, // prevent extra height from internal padding
         paddingHorizontal: 8,
@@ -1826,7 +2126,7 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
     },
     modalTitle: {
-        fontSize: 14,
+        fontSize: 15,
         color: '#333',
         backgroundColor: '#e4e4e4',
         paddingVertical: 3,
@@ -1878,6 +2178,7 @@ const styles = StyleSheet.create({
         width: '100%',
         //justifyContent: 'space-between',
         backgroundColor: '#6c80ad',
+        
     },
     headerText: {
         flex: 1,
@@ -1886,7 +2187,8 @@ const styles = StyleSheet.create({
         color: '#fff',
         borderRightWidth: 1,
         borderColor: '#FFFFFF',
-        letterSpacing: 0.3,
+        letterSpacing: 0.2,
+        paddingVertical: 4,
     },
     flatList: {
         flexGrow: 1, // This makes the FlatList take the available space
@@ -1967,25 +2269,20 @@ const styles = StyleSheet.create({
         fontFamily: 'sans-serif',
         letterSpacing: 0.3,
     },
-    totalContainer: {
-        //marginTop: 20,
-        //padding: 3,
-        flexDirection: 'row',
-        //paddingHorizontal: 10,
-        //paddingVertical: 4,
-        justifyContent: 'space-between',
-        //borderTopWidth: 1,
-        borderTopColor: '#ccc',
-        //backgroundColor: '#797b85',
+    saveButtonDisabled: {
+        backgroundColor: '#aaa',
+        opacity: 0.6,
+    },
+    totalContainer: {        
+        flexDirection: 'row',        
+        justifyContent: 'space-between',        
+        borderTopColor: '#ccc',       
         width: '100%',
     },
     totalText: {
         fontWeight: '400',
         fontSize: 15,
-        letterSpacing: 0.3,
-        //fontFamily: 'Lato',
-        //fontFamily: 'Futura',
-        //fontFamily: 'sans-serif',
+        letterSpacing: 0.3,        
         width: '64%',
         textAlign: 'center',
         color: '#fff',
@@ -2027,5 +2324,40 @@ const styles = StyleSheet.create({
         letterSpacing: 0.3,               // Slight spacing between letters
         marginBottom: 5,                  // Space below the text
         lineHeight: 20,  
+    },
+    checkboxRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginVertical: 10,
+        padding: 10,
+        backgroundColor: '#def7b0ff',        
+        borderRadius: 5,
+    },
+
+    checkbox: {
+        width: 20,
+        height: 20,
+        borderWidth: 1,
+        borderColor: '#555',
+        backgroundColor: '#ffffffff',  
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 8,
+    },
+
+    checkboxChecked: {
+        backgroundColor: '#25D366',
+        borderColor: '#25D366',
+    },
+
+    checkMark: {
+        color: '#fff',
+        fontWeight: 'bold',
+    },
+
+    checkboxLabel: {
+        fontSize: 14,
+        letterSpacing: 0.3,
+        color: '#333',
     },
 });

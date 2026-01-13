@@ -156,7 +156,15 @@ function Home() {
                 </HomeButton>
                 <Text style={styles.buttonText}>Cash Deposit</Text>
               </View>
-            )}          
+            )}    
+
+             {rolesForBazarSoft.includes(loggedEmpRole) && (
+              <View style={styles.containerbutton}>
+                <HomeButton onPress={() => navigateToScreen("CashApprovalScreen")} title="Cash Deposite Approval Screen" icon="cash-outline">                           
+                </HomeButton>
+                <Text style={styles.buttonText}>Cash Approval</Text>
+              </View>
+            )}        
             
             {rolesForBazarSoft.includes(loggedEmpRole) && (
               <View style={styles.containerbutton}>

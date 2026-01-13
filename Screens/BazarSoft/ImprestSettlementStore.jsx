@@ -395,7 +395,7 @@ const pickDocument = async () => {
           ],
         };
 
-        console.log(`Chunk ${index + 1} response:`, postdata);
+        //console.log(`Chunk ${index + 1} response:`, postdata);
   
         const response = await fetch('https://ebazarapi.iffco.in/API', {
           method: 'POST',
