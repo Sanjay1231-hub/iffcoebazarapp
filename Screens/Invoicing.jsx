@@ -922,13 +922,10 @@ export default function Invoicing() {
         }
 
         return text;
-    };
+    }; 
 
 
-
-    const summary = async () => {
-        // Collect all rows data into an array
-
+    const  summary = async () => {
         const isValid = (value) => value !== null && value !== undefined && value !== '';
 
         let validationFailed = false; // Flag to track validation failure
@@ -948,7 +945,7 @@ export default function Invoicing() {
                 break; // Exit loop immediately when validation fails
             }
 
-            //  Check batch requirement validation
+           
             if (row.batchReq === 'Y' && !isValid(row.batch)) {
                 setAlert({ 
                     visible: true, 
@@ -973,21 +970,47 @@ export default function Invoicing() {
             QTY: row.qty
         }));
 
-        // Calculate totals
-        //const totalQty = summarydata.reduce((sum, item) => sum + item.QTY, 0);
-        //const totalValue = summarydata.reduce((sum, item) => sum + item.VALUE, 0);
         
-        // Update the summary data if showList is already true
         if (showList) {
             setSummaryDetail(summarydata); // Update the list when it is already shown
-            //setSummaryTotal(totalValue); // Update the list when it is already shown
+            
         } else {
-            // Toggle the showList state to true (if it is false) and set the data
+           
             setShowList(true);
-            setSummaryDetail(summarydata);
-             //setSummaryTotal(totalValue); // Update the list when it is already shown
+            setSummaryDetail(summarydata);            
         }
     };
+
+     useEffect(() => {
+        if (!rows.length) return;
+
+        const isValid = (value) => value !== null && value !== undefined && value !== '';
+
+        for (let row of rows) {
+            if (!isValid(row.productcode) || !isValid(row.qty) || !isValid(row.bagcode) ||
+                !isValid(row.rate) || !isValid(row.rateId)) {
+            return; // stop auto-refresh if incomplete row
+            }
+
+            if (row.batchReq === 'Y' && !isValid(row.batch)) {
+            return;
+            }
+        }
+
+        // Auto-generate summary when rows change
+        const summarydata = rows.map(row => ({
+            PRD_DESC: row.prdname,
+            PRD_CD: row.productcode,
+            RATE: row.rate,
+            BATCH: row.batch,
+            VALUE: row.value,
+            QTY: row.qty
+        }));
+
+        setSummaryDetail(summarydata);
+        //setShowList(true);
+
+        }, [rows]);
 
     const handleCustomerSelect = (customer) => {
         setSelectedCname(customer.CNAME); // For example, setting the name in the input field
@@ -1164,6 +1187,7 @@ export default function Invoicing() {
         }));
         
         setRows(reIndexedRows);
+        //summary();
     };
   return (    
     <FlatList

@@ -714,10 +714,10 @@ export default function IndentScreen() {
 
         {/* Add Button */}
         <TouchableOpacity style={styles.addBtn} onPress={handleAddProduct}>
-            <Text style={styles.addBtnText}>+ Add product</Text>
+            <Text style={styles.addBtnText}>+ Add to product list</Text>
         </TouchableOpacity>
 
- <Text style={styles.list}>product List</Text>
+        <Text style={styles.list}>product List</Text>
         <View style={styles.tableContainer}>
             {/* Header */}
             <View style={styles.listheader}>
@@ -988,6 +988,8 @@ const styles = StyleSheet.create({
   list: {   
     backgroundColor: '#dde3f0ff',
     padding: 6,
+    fontSize: 16,
+      color: '#545454', 
   },
   listheader: {
     flexDirection: 'row',

@@ -208,8 +208,19 @@ const FarmerMeetingTarget = () => {
 
 
     return (
-      <ScrollView contentContainerStyle={styles.container}> 
-          <WebView originWhitelist={["*"]} source={{ html: chartHtml }} />        
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "#fff", padding: 5 }}
+        contentContainerStyle={{ paddingBottom: 10 }}
+        keyboardShouldPersistTaps="handled"
+        removeClippedSubviews={false}
+      >
+          <WebView
+            originWhitelist={["*"]}
+            source={{ html: chartHtml }}
+            style={{ height: 380, width: "100%" }}
+            scrollEnabled={false}
+            showsVerticalScrollIndicator={false}
+          />     
 
           { errors && <View style={{ padding: 10, backgroundColor: '#f3f182ff'}}>    
           <Text style={{ color: "red", textAlign: 'center', fontSize: 16  }}>{errors}</Text>
@@ -285,10 +296,11 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",        
         borderBottomWidth: 2,
         borderColor: '#ffffff',    
+        backgroundColor: "#dbdbdbff",
     },       
     buttonWrapper: {
-        padding: 16,
-        backgroundColor: "#fff",
+       // padding: 16,
+       // backgroundColor: "#fff",
     },
      button: {
         backgroundColor: "#456cd6ff", // button color

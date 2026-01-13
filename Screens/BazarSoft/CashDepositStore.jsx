@@ -110,7 +110,7 @@ const CashDepositStore = () => {
         if (saving) return;
          setSaving(true);
         const { amountEntered, slipNo } = formData;
-        console.log("formdata", formData);
+        //console.log("formdata", formData);
 
         if (!amountEntered || !slipNo) {
             setAlert({ visible: true, title: "Validation Error", message: "Please fill all required fields!", type: "warning" });
