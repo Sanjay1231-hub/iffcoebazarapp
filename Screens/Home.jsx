@@ -186,7 +186,14 @@ function Home() {
               <View style={styles.containerbutton}>
                 <HomeButton onPress={() => navigateToScreen("AddCustomer")} title="AddCustomer" icon="person-add-outline">    
                 </HomeButton>
-                <Text style={styles.buttonText}>Customer</Text>
+                <Text style={styles.buttonText}>Add Customer</Text>
+              </View>
+            )}  
+            {rolesForBazarSoft.includes(loggedEmpRole) && (
+              <View style={styles.containerbutton}>
+                <HomeButton onPress={() => navigateToScreen("CustomerImageManager")} title="Add Customer Image" icon="image-outline">    
+                </HomeButton>
+                <Text style={styles.buttonText}>Customer Image</Text>
               </View>
             )}  
 

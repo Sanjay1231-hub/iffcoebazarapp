@@ -147,7 +147,7 @@ const AppNavigator = ({ onLogout, userType }) => {
         <Stack.Screen name="PartyLedgerReport" component={PartyLedgerReport} options={{ title: 'Party Ledger Report' }} />  
         <Stack.Screen name="CashDepositApproval" component={CashDepositApproval} options={{ title: 'Cash Deposit Approval' }} />  
         <Stack.Screen name="CashApprovalScreen" component={CashApprovalScreen} options={{ title: 'Cash Deposit Approval' }} />  
-        <Stack.Screen name="CustomerImageManager" component={CustomerImageManager} options={{ title: 'Customer Image Add/Update' }} />  
+        <Stack.Screen name="CustomerImageManager" component={CustomerImageManager} options={{ title: 'Add Customer Image' }} />  
 
       </Stack.Navigator>
     </NavigationContainer>
