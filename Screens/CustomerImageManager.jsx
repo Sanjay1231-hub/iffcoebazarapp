@@ -2,99 +2,103 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, TextInput, ActivityIndicator, Alert, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialIcons  } from "@expo/vector-icons";
 import AlertWithIcon from '../Component/AlertWithIcon';
 
 
 const CustomerImageManager = () => {
   const [customers, setCustomers] = useState([]);
-  //const [loading, setLoading] = useState(true); // previou set
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [searchText, setSearchText] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
-   const [imageBase64, setImageBase64] = useState(null);
+  const [imageBase64, setImageBase64] = useState(null);
+  const [imageUri, setImageUri] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
   const [searchQuery, setSearchQuery] = useState(''); // Search query state
-    const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" }); 
+  const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" }); 
 
   useEffect(() => {
     fetchCustomers();
   }, []);
 
-    const fetchCustomers = async () => {
-        try {
-            const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
-            const loggedState = await AsyncStorage.getItem('stateCd'); 
-            const postData = {
-                token: "IEBL0001",
-                apiId: "32",                
-                inApiParameters: [
-                    { label: 'P_LOV_TYPE', value: "C" },               
-                    { label: 'P_FSC_CD', value: loggedInEmpStore },               
-                    { label: 'P_PRD_CD', value: "" },               
-                    { label: 'P_BAG_CD', value: "" },               
-                    { label: 'P_BILLNO', value: "" },
-                    { label: 'P_STATE_CD', value: loggedState },
-                ],
-            };
-            const response = await fetch('https://ebazarapi.iffco.in/API', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'User-Agent': 'ReactNativeApp/1.0',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(postData),
-                });       
-        
-                const responseText = await response.text();
-            
-                if (!response.ok) {              
-                throw new Error(`HTTP error! Status: ${response.status}`);
-                }
-        
-                let result;
-                try {
-                result = JSON.parse(responseText);
-                } catch (jsonError) {
-                
-                throw new Error('Invalid JSON response received.');
-                }
-        //console.log('fetching data:', result.output);
-                if (result?.output && Array.isArray(result.output)) {
+  const fetchCustomers = async () => {
+      try {
+          const loggedInEmpStore = await AsyncStorage.getItem('officeCode');
+          if (!loggedInEmpStore) {
+            throw new Error("Store not found");
+          }
+          const loggedState = await AsyncStorage.getItem('stateCd'); 
+          const postData = {
+              token: "IEBL0001",
+              apiId: "32",                
+              inApiParameters: [
+                  { label: 'P_LOV_TYPE', value: "C" },               
+                  { label: 'P_FSC_CD', value: loggedInEmpStore },               
+                  { label: 'P_PRD_CD', value: "" },               
+                  { label: 'P_BAG_CD', value: "" },               
+                  { label: 'P_BILLNO', value: "" },
+                  { label: 'P_STATE_CD', value: loggedState },
+              ],
+          };
+          const response = await fetch('https://ebazarapi.iffco.in/API', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  'User-Agent': 'ReactNativeApp/1.0',
+                  'Accept': 'application/json',
+              },
+              body: JSON.stringify(postData),
+              });       
+      
+              const responseText = await response.text();
+          
+              if (!response.ok) {              
+              throw new Error(`HTTP error! Status: ${response.status}`);
+              }
+      
+              let result;
+              try {
+              result = JSON.parse(responseText);
+              } catch (jsonError) {
+              
+              throw new Error('Invalid JSON response received.');
+              }
+      //console.log('fetching data:', result.output);
+              if (result?.output && Array.isArray(result.output)) {
                 setCustomers(result.output);
                 setFilteredData(result.output);
-                } else {
-                throw new Error('Unexpected data format received.');
-                }
-        
-        } catch (error) {
-            //console.error('Error fetching data:', error);
-            setAlert({ visible: true, title: "Fetch Error", message: error.message, type: "error" });
-
-        } 
-    };
-
-        const handleSearch = (query) => {
-        setSearchQuery(query);
-        if (query.trim()) {
-          const filtered = customers.filter(item => {
-            // Make sure CUST_ID is a string and use optional chaining to safely access other fields
-            const custId = item?.CUST_ID ? item.CUST_ID.toString().toLowerCase() : '';
-            const cname = item?.CNAME?.toLowerCase() || '';
-            const phone = item?.PHONE?.toLowerCase() || '';
+                setImageBase64(null);
+                setImageUri(null);
+              } else {
+              throw new Error('Unexpected data format received.');
+              }
       
-            return cname.includes(query.toLowerCase()) ||
-                   phone.includes(query.toLowerCase()) ||
-                   custId.includes(query.toLowerCase());
-          });
-          setFilteredData(filtered);
-        } else {
-          setFilteredData(customers);
-        }
-      };   
+      } catch (error) {
+          //console.error('Error fetching data:', error);
+          setAlert({ visible: true, title: "Fetch Error", message: error.message, type: "error" });
+
+      } 
+  };
+
+  const handleSearch = (query) => {
+  setSearchQuery(query);
+  if (query.trim()) {
+    const filtered = customers.filter(item => {
+      // Make sure CUST_ID is a string and use optional chaining to safely access other fields
+      const custId = item?.CUST_ID ? item.CUST_ID.toString().toLowerCase() : '';
+      const cname = item?.CNAME?.toLowerCase() || '';
+      const phone = item?.PHONE?.toLowerCase() || '';
+
+      return cname.includes(query.toLowerCase()) ||
+              phone.includes(query.toLowerCase()) ||
+              custId.includes(query.toLowerCase());
+    });
+    setFilteredData(filtered);
+  } else {
+    setFilteredData(customers);
+  }
+  };   
 
 
  /* ================= PICK IMAGE ================= */
@@ -102,36 +106,43 @@ const CustomerImageManager = () => {
 
 
   const pickImage = async () => {
-  try {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Permission Required", "Camera access is required");
-      return;
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Permission Required", "Camera access is required");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        base64: true,
+        quality: 0.5,  //  reduces size
+        //allowsEditing: true,
+      });
+
+      if (result.canceled) return;
+
+      const base64 = result.assets[0].base64;
+      const asset = result.assets[0];
+      setImageUri(asset.uri);        // ✅ For preview
+      setImageBase64(base64);
+
+      // Auto upload after capture
+      //await uploadImage(base64);
+
+    } catch (e) {
+      Alert.alert("Error", "Camera failed");
     }
+  };
 
-    const result = await ImagePicker.launchCameraAsync({
-      base64: true,
-      quality: 0.6,
-    });
-
-    if (result.canceled) return;
-
-    const base64 = result.assets[0].base64;
-    setImageBase64(base64);
-
-    // Auto upload after capture
-    await uploadImage(base64);
-
-  } catch (e) {
-    Alert.alert("Error", "Camera failed");
-  }
-};
+  const retakeImage = async () => {
+    setImageUri(null);
+    setImageBase64(null);
+    await pickImage();
+  };
 
 
   /* ================= CHUNK UTILITY ================= */
-  const CHUNK_SIZE = 32000; // ~32KB, adjust based on server limits
-
- 
+  const CHUNK_SIZE = 32000; // ~32KB, adjust based on server limits 
   
   function splitBase64IntoChunks(base64String) {
     const chunks = [];
@@ -163,6 +174,10 @@ const CustomerImageManager = () => {
     let finalMessage = "";
 
     for (let index = 0; index < totalChunks; index++) {
+
+      const progress = Math.round(((index + 1) / totalChunks) * 100);
+      setUploadProgress(progress);
+
       const payload = {
         token: "IEBL0001",
         apiId: "58",
@@ -221,6 +236,8 @@ const CustomerImageManager = () => {
     });
 
     setImageBase64(null);
+    setImageUri(null);
+    setSelectedItem(null);
     fetchCustomers();
 
   } catch (err) {
@@ -232,20 +249,57 @@ const CustomerImageManager = () => {
     });
   } finally {
     setUploading(false);
+    //resetAll();
   }
 };
 
-  
-   const handleSelectItem = (item) => {
-        setSelectedItem(item);
-        setModalVisible(false);
-    };
+const deleteImage = () => {
+  Alert.alert("Confirm", "Remove this image?", [
+    { text: "Cancel", style: "cancel" },
+    {
+      text: "Delete",
+      style: "destructive",
+      onPress: () => {
+        setImageUri(null);
+        setImageBase64(null);
+      },
+    },
+  ]);
+};
 
-    const hasImage =  selectedItem?.CUST_IMAGE_AVL === "Y";
- 
+  
+  const handleSelectItem = (item) => {
+      setSelectedItem(item);
+      setModalVisible(false);
+  };
+
+  const resetAll = () => {
+    setSelectedItem(null);
+
+    // image
+    setImageUri(null);
+    setImageBase64(null);
+
+    // upload state
+    setUploading(false);
+    setUploadProgress(0);
+
+    // alerts / modal
+    setAlert({
+      visible: false,
+      title: "",
+      message: "",
+      type: "",
+    });
+
+    // optional
+    setModalVisible(false);
+  };
+
+  const hasImage =  selectedItem?.CUST_IMAGE_AVL === "Y"; 
 
   return (
-    <View style={{ flex: 1, padding: 10 }}>
+    <View style={{ flex: 1, padding: 10, backgroundColor: '#fff' }}>
    
         <Text style={styles.label}>Filter Customer<Text style={styles.asterisk}>*</Text></Text>
         <View style={styles.modalContainer}>
@@ -272,28 +326,36 @@ const CustomerImageManager = () => {
         {/* CUSTOMER DETAIL */}
         {selectedItem && (
         <View style={styles.detailBox}>
+          <View style={styles.tableBox}>
+       
      
             <View style={styles.detailsrow}>
-                <Text style={styles.detailslabel}>Father Name</Text>
+                <Text style={styles.detailslabel}>Father Name:</Text>
                 <Text style={styles.value}>{selectedItem?.FATHER?.trim() ? selectedItem.FATHER : ""}</Text>
             </View>
 
             <View style={styles.detailsrow}>
-                <Text style={styles.detailslabel}>Mobile No</Text>               
+                <Text style={styles.detailslabel}>Mobile No:</Text>               
                 <Text style={styles.value}>{selectedItem?.PHONE?.trim() ? selectedItem.PHONE : ""}</Text>
             </View>
 
             <View style={styles.detailsrow}>
-                <Text style={styles.detailslabel}>Village Name</Text>
+                <Text style={styles.detailslabel}>Village:</Text>
                     <Text style={styles.value}>{selectedItem?.VILLAGE?.trim() ? selectedItem.VILLAGE : ""}</Text>
             </View>
 
             <View style={styles.detailsrow}>
-                <Text style={styles.detailslabel}>State Name</Text>
+                <Text style={styles.detailslabel}>State:</Text>
                     <Text style={styles.value}>{selectedItem?.CENSUS_STATE_NAME?.trim() ? selectedItem.CENSUS_STATE_NAME : ""}</Text>
             </View>
 
-          
+          </View>
+
+          {/* {uploading && (
+            <View style={{ marginTop: 10 }}>
+              <Text>Uploading: {uploadProgress}%</Text>
+            </View>
+          )} */}
 
             {hasImage ? (
             <>
@@ -304,32 +366,63 @@ const CustomerImageManager = () => {
             </>
             ) : (
               <>
-                <Text style={{ color: "red", marginTop: 20 }}>
+                <Text style={{ color: "red", marginTop: 10 }}>
                   Image Not Available
                 </Text>
-                <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row', marginBottom: 10, paddingHorizontal: 5 }}>
+                <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'column', marginBottom: 10, paddingHorizontal: 5 }}>
                     <TouchableOpacity style={styles.captureBtn} onPress={pickImage}>
-                        <Ionicons name="image" size={24} onPress={() => setModalVisible(false)} style={styles.icon}/>
-                        <Text style={{ color: "#fff" }}>Capture & Upload Image</Text>
+                        <Ionicons name="camera" size={24} onPress={() => setModalVisible(false)} style={styles.icon}/>
+                        <Text style={{ color: "#fff" }}>Capture Image</Text>
                     </TouchableOpacity>
 
-                    {/* {imageBase64 && (
-                        <TouchableOpacity style={styles.btn} onPress={uploadImage}>
+                    {imageUri && (
+                      <View style={styles.previewBox}>
+                        <Text style={styles.previewTitle}>Captured Image Preview</Text>
+                        <Image source={{ uri: imageUri }} style={styles.previewImage} />
+                      </View>
+
+                      
+                    )}
+
+                    {imageUri && (
+                      <View style={styles.previewBox}>
+                        <View style={styles.actionRow}>
+                          <TouchableOpacity style={styles.retakeBtn} onPress={retakeImage}>
+                             <Ionicons name="camera-reverse-outline" size={18} color="#fff" />
+                            <Text style={styles.btnText}>Retake</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity style={styles.deleteBtn} onPress={deleteImage}>
+                            <MaterialIcons name="delete-outline" size={18} color="#fff" />
+                            <Text style={styles.btnText}>Remove</Text>
+                          </TouchableOpacity>
+                        </View>                       
+                      </View>
+                    )}
+
+                     {imageBase64 && (
+                        <TouchableOpacity style={styles.btn} onPress={() => uploadImage(imageBase64)}>
                                 <Ionicons name="exit" size={24} onPress={() => setModalVisible(false)} style={styles.icon1}/>
-                        <Text style={{ color: "#fff" }}>Upload Image</Text>
+                        <Text style={{ color: "#fff" }}>  {uploading ? `Uploading ${uploadProgress}%` : "Upload Image"}</Text>
                         </TouchableOpacity>
-                    )} */}
+                        
+                    )} 
+                    {/* Preview */}
+                    
                 </View>
                 
               </>
             )}
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => setSelectedItem(null)}
-            >
-              <Text>Cancel</Text>
-            </TouchableOpacity>
+              <View style={styles.actionRow}>
+              <TouchableOpacity
+                            style={styles.backBtn}
+                            //onPress={() => setSelectedItem(null)}
+                            onPress={resetAll}
+                          >
+                            <Text>Cancel</Text>
+                          </TouchableOpacity>
+              </View>
+            
           </View>
     )}
         <Modal animationType="slide" transparent={true} visible={modalVisible} onRequestClose={() => setModalVisible(false)}>
@@ -504,21 +597,27 @@ const styles = StyleSheet.create({
     detailsrow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        paddingVertical: 3,
+        //paddingVertical: 3,
         borderBottomWidth: 0.5,
-        borderColor: '#ddd',
+        borderColor: '#b9b9b9ff',
     },
     detailslabel: {
-        width: '40%',
+        width: '50%',
         fontSize: 16,
-        color: '#6e6e6eff',
+        color: '#3168ffff',
         fontWeight: '400',
+        borderRightWidth: 0.5,
+        borderColor: '#b9b9b9ff',
+        paddingHorizontal: 5,
+        paddingVertical: 3,
     },
     value: {
         width: '60%',
         fontSize: 16,
         color: '#333',
-        textAlign: 'right',
+        textAlign: 'left',
+        paddingHorizontal: 5,
+        paddingVertical: 3,
     },
     cell: {
         flex: 1,
@@ -556,7 +655,15 @@ const styles = StyleSheet.create({
         fontWeight: "600"
     },
     detailBox: {
-        padding: 20
+        //padding: 10,
+    },
+    tableBox: {
+        marginTop: 20,
+        paddingHorizontal: 2,
+         borderWidth: 1,
+        borderColor: '#e2e2e2ff',
+        backgroundColor: "#f4fbffff",
+        borderRadius: 5,
     },
     title: {
         fontSize: 17,
@@ -564,11 +671,7 @@ const styles = StyleSheet.create({
         color: '#545454',
         fontWeight: "500"
     },
-    title2: {
-        fontSize: 17,
-        color: '#2339ffff',
-        fontWeight: "500"
-    },
+   
     image: {
         width: 150,
         height: 150,
@@ -578,7 +681,7 @@ const styles = StyleSheet.create({
     },
     captureBtn: {
         backgroundColor: "#f0b924ff",
-        paddingRight: 32,
+        paddingRight: 36,
         marginTop: 15, 
         elevation: 5,
         borderRadius: 5, // Rounded corners
@@ -586,18 +689,19 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between', 
-        width: 250,
+        width: 200,
     },
     btn: {
         backgroundColor: "#6f7172ff",
-        paddingRight: 12,
-        marginTop: 10, 
+        paddingRight: 30,
+        marginTop: 20, 
         elevation: 5,
         borderRadius: 5, // Rounded corners
         elevation: 5,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between', 
+        width: 190,
     },
     icon: {
         marginRight: 30, // Add some space around the icon
@@ -609,16 +713,49 @@ const styles = StyleSheet.create({
     },
     icon1: {
         marginRight: 30, // Add some space around the icon
-        color: '#ffffff',padding: 5,
+        color: '#ffffff',
+        padding: 5,
         borderWidth: 1,
         borderRadius: 5,
         borderColor: '#fff',
-        backgroundColor: '#9c9c9cff'
+        backgroundColor: '#9c9c9cff',
     },
+    previewBox: {
+    marginTop: 20,
+    alignItems: "center",
+  },
+  previewTitle: {
+    fontSize: 16,
+    color: '#555555ff',
+    fontWeight: "500",
+    marginBottom: 10,
+  },
+  previewImage: {
+    width: 220,
+    height: 220,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ccc",
+  },
+   retakeBtn: { backgroundColor: "#df9306ff", paddingVertical: 8, borderRadius: 6, elevation: 5, justifyContent: 'center', gap: 5, textAlign: 'center', flexDirection: "row", 
+  paddingHorizontal: 16,
+  borderRadius: 8 },
+  deleteBtn: { backgroundColor: "#5e5f5fff", paddingVertical: 8, borderRadius: 6, elevation: 5, justifyContent: 'center', gap: 5, textAlign: 'center', flexDirection: "row", 
+  paddingHorizontal: 16,
+  borderRadius: 8 },
+  actionRow: { flexDirection: "row", gap: 10, marginTop: 5, justifyContent: 'center', textAlign: 'center' },
+
+   btnText: { color: "#fff", fontWeight: "400", fontSize: 15, },
     backBtn: {
-        marginTop: 15,
-        padding: 10,
-        alignItems: "center"
+      marginTop: 10,
+      padding: 6,
+      alignItems: "center",
+      borderWidth: 0.5,
+      borderColor: "rgba(223, 212, 185, 1)",
+      borderRadius: 60,
+      width: 160,
+      backgroundColor: "#dfdfdfff", 
+      elevation: 3,
     },
     flatListCustomer: {
         flexGrow: 1, // This makes the FlatList take the available space
