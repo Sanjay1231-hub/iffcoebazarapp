@@ -109,14 +109,15 @@ const CustomerImageManager = () => {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("Permission Required", "Camera access is required");
+        //Alert.alert("Permission Required", "Camera access is required");
+         setAlert({ visible: true, title: "Permission Required", message: "Camera access is required", type: "warning" });
         return;
       }
 
       const result = await ImagePicker.launchCameraAsync({
         base64: true,
         quality: 0.5,  //  reduces size
-        //allowsEditing: true,
+        allowsEditing: true,
       });
 
       if (result.canceled) return;
@@ -156,7 +157,8 @@ const CustomerImageManager = () => {
 
   const uploadImage = async (base64) => {
     if (!base64 || !selectedItem) {
-      Alert.alert("Error", "Please select a customer and capture an image");
+      //Alert.alert("Error", "Please select a customer and capture an image");
+       setAlert({ visible: true, title: "Error", message: "Please select a customer and capture an image", type: "error" });
       return;
     }
 
