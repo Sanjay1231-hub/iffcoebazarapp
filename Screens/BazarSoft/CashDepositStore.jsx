@@ -232,7 +232,7 @@ const CashDepositStore = () => {
                     style={styles.textInput}
                     value={formData.slipNo}
                     onChangeText={(text) => handleInputChange('slipNo', text)}
-                    placeholderTextColor='#ddd'
+                    placeholderTextColor='#a3a3a3'
                     allowFontScaling={false}
                 />
             </View>
@@ -299,10 +299,10 @@ const CashDepositStore = () => {
                 <TextInput
                     style={styles.textInput}
                     multiline
-                    placeholder="enter your remark"
+                    placeholder="Enter Your Remark Here"
                     value={formData.reason}
                     onChangeText={(text) => handleInputChange('reason', text)}
-                    placeholderTextColor='#ddd'
+                    placeholderTextColor='#a3a3a3'
                     allowFontScaling={false}
                 />
             </View>         
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
         width: '100%',
         color: '#000',
         letterSpacing: 0.3, 
-        lineHeight: 22,
+        lineHeight: 18,
     },
     modalContainer: {
         flexDirection: 'row',

@@ -186,7 +186,7 @@ const LeaveWithoutPay = () => {
         value={reason}
         onChangeText={setReason}
         placeholder="Enter the reason for your leave"
-        placeholderTextColor='#797979'
+        placeholderTextColor='#a3a3a3'
         allowFontScaling={false}
       />
       <View style={styles.buttonContainer}>
@@ -250,15 +250,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3
   },
   textInput: {
-    height: 40,
     fontSize: 15,
+    lineHeight: 18,            // Ensures text fits vertically
+    height: 40,             // Use minHeight instead of fixed height
+    color: '#333',
+    backgroundColor: '#fff',
     borderColor: '#ccc',
     borderWidth: 1,
-    borderRadius: 5,
-    paddingHorizontal: 10,
-    marginBottom: 10,
-    minHeight: 40,
-    letterSpacing: 0.3
+    borderRadius: 4,
+    paddingHorizontal: 8,      // Left/right padding
+    marginBottom: 2,
+    letterSpacing: 0.3,
   },
   buttonContainer: {
     flexDirection: 'row',

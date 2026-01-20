@@ -16,14 +16,21 @@ import { formatDate } from '../../Component/utils';
 import AlertWithIcon from '../../Component/AlertWithIcon';
 
 const CashDepositApproval = () => {
-  const [fromDate, setFromDate] = useState(new Date());
+  const [fromDate, setFromDate] = useState(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [cashDeposit, setCashDeposit] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
    const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
 
-  
+  const formatDate = (date) => {  
+    if (!date) return '--Select--';
+    const day = String(date.getDate()).padStart(2, '0');
+    const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const month = monthNames[date.getMonth()];
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
 
   /* ================= FETCH DATA ================= */
 
@@ -32,7 +39,7 @@ const CashDepositApproval = () => {
       setLoading(true);
       const store = await AsyncStorage.getItem('officeCode');
 
-      if (!store) throw new Error('Store not found');
+      if (!store) throw new Error('Store not found! Login again');
 
       const payload = {
         token: 'IEBL0001',
@@ -65,7 +72,7 @@ const CashDepositApproval = () => {
         .filter(r => r.APPROVE_STORE === 'N')
         .map(r => ({
             ...r,
-            approvedAmount: r.BANK_DEPOSIT_AMOUNT ?? '', // ✅ safe
+            approvedAmount: '', // ✅ safe
         }));
 
         setCashDeposit(rows);
@@ -101,7 +108,7 @@ const CashDepositApproval = () => {
     try {
       setSaving(true);
       const store = await AsyncStorage.getItem('officeCode');
-      console.log("rowToSave DTDEPOSIT date", rowToSave.DTDEPOSIT);   
+      //console.log("rowToSave DTDEPOSIT date", rowToSave.DTDEPOSIT);   
 
       const payload = {
         token: 'IEBL0001',
@@ -114,7 +121,7 @@ const CashDepositApproval = () => {
         ],
       };
 
-      console.log("playload is", payload);
+      //console.log("playload is", payload);
 
       const res = await fetch('https://ebazarapi.iffco.in/API', {
         method: 'POST',
@@ -137,6 +144,7 @@ const CashDepositApproval = () => {
       });
 
       fetchCashDeposit(fromDate);
+      setFromDate(null);
     } catch (e) {
       setAlert({
         visible: true,
@@ -184,20 +192,28 @@ const CashDepositApproval = () => {
         </View>
       
         <View style={styles.card}>
-            <Text style={styles.label}>Enter Deposited Amount *</Text>
+            <Text style={styles.label}>Enter Deposited Amount *</Text>           
             <TextInput
-            style={styles.input}
-            keyboardType="numeric"
-            value={item.approvedAmount}
-            onChangeText={(text) => {
+              style={styles.input}
+              keyboardType="numeric"
+              value={item.approvedAmount}
+              onChangeText={(text) => {
                 const updated = [...cashDeposit];
                 updated[index].approvedAmount = text;
                 setCashDeposit(updated);
-            }}
-            placeholder="Enter Amount to confirm"
-            placeholderTextColor='#a3a3a3'
-            allowFontScaling={false}
+              }}
+              // onFocus={() => {
+              //   const updated = [...cashDeposit];
+              //   if (updated[index].approvedAmount === item.AMOUNT?.toString()) {
+              //     updated[index].approvedAmount = '';
+              //     setCashDeposit(updated);
+              //   }
+              // }}
+              placeholder="Enter Amount to confirm"
+              placeholderTextColor="#a3a3a3"
+              allowFontScaling={false}
             />
+
         </View>        
     </>
   );
@@ -213,7 +229,8 @@ const CashDepositApproval = () => {
 
       {showDatePicker && (
         <DateTimePicker
-          value={fromDate}
+          //value={fromDate}
+          value={fromDate || new Date()}
           mode="date"
           maximumDate={new Date()}
           onChange={(e, date) => {
@@ -261,7 +278,8 @@ const styles = StyleSheet.create({
   container: { backgroundColor: '#fff',
     paddingHorizontal: 10,
     paddingBottom: 20,
-    paddingTop: 10, },
+    paddingTop: 10,
+  },
   title: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
   label: { 
     fontSize: 16,

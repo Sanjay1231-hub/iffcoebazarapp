@@ -49,8 +49,12 @@ function Home() {
   };
   
   return (
+<View style={{ flex: 1 }}>
 
-    <ScrollView contentContainerStyle={styles.container}>
+ <ScrollView
+    showsVerticalScrollIndicator={false}
+    contentContainerStyle={styles.container}
+  >
       <View style={styles.HeadingContainer}>
         <View style={styles.HeadingText}>
           <View style={styles.line} />
@@ -128,11 +132,7 @@ function Home() {
               </HomeButton>
               <Text style={styles.buttonText}>ID/ITGI Card</Text>
             </View>
-          )}     
-
-                
-     
-
+          )}  
         
         </View> 
       </View>
@@ -277,7 +277,9 @@ function Home() {
         </View>
       </View>
 
-    </ScrollView>    
+    </ScrollView>  
+</View>
+      
   );
 }
 
@@ -287,6 +289,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     paddingTop: 2,
     paddingHorizontal: 10,
+    paddingBottom: 40, 
   },   
   button: {   
     width: 50,
@@ -356,16 +359,17 @@ const styles = StyleSheet.create({
     width: '25%',   
     justifyContent: 'flex-start',
     marginVertical: 5,
+    //height: 100,
   },
   buttonGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     width: '100%',   
     justifyContent: 'flex-start',
-    //paddingHorizontal: 10,
-    //marginTop: 20
+   
   },
   buttonContainer: {
+     marginVertical: 10,
     flexDirection: 'row',
     width: '100%',
     marginBottom: 5, 
