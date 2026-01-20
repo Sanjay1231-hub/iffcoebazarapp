@@ -1209,7 +1209,7 @@ export default function Invoicing() {
                         <TextInput
                             style={styles.textInput}
                             placeholder="Select Products"
-                            placeholderTextColor="#545454"
+                            placeholderTextColor="#a3a3a3"
                             editable={false}
                             allowFontScaling={false}
                         />            
@@ -1590,7 +1590,7 @@ export default function Invoicing() {
                 <TextInput
                 style={styles.textInput}
                 placeholder="Select Customer"
-                 placeholderTextColor="#545454"
+                 placeholderTextColor="#a3a3a3"
                 editable={false}
                  allowFontScaling={false}
                 />            
@@ -1722,7 +1722,7 @@ export default function Invoicing() {
                 <TextInput
                 style={styles.textInput}
                 placeholder="Payment Method"
-                placeholderTextColor="#545454"
+                placeholderTextColor="#a3a3a3"
                 editable={false}
                  allowFontScaling={false}
                 />            

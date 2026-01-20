@@ -41,7 +41,6 @@ import InvoiceHistory from './Screens/InvoiceHistory';
 import IndentScreen from './Screens/IndentScreen';
 import PartyLedgerReport from './Screens/Franchise/PartyLedgerReport';
 import CashDepositApproval from './Screens/BazarSoft/CashDepositApproval';
-import CashApprovalScreen from './Screens/BazarSoft/CashDepositApprStore';
 import CustomerImageManager from './Screens/CustomerImageManager';
 
 
@@ -146,7 +145,6 @@ const AppNavigator = ({ onLogout, userType }) => {
         <Stack.Screen name="IndentScreen" component={IndentScreen} options={{ title: 'Indent' }} />  
         <Stack.Screen name="PartyLedgerReport" component={PartyLedgerReport} options={{ title: 'Party Ledger Report' }} />  
         <Stack.Screen name="CashDepositApproval" component={CashDepositApproval} options={{ title: 'Cash Deposit Approval' }} />  
-        <Stack.Screen name="CashApprovalScreen" component={CashApprovalScreen} options={{ title: 'Cash Deposit Approval' }} />  
         <Stack.Screen name="CustomerImageManager" component={CustomerImageManager} options={{ title: 'Add Customer Image' }} />  
 
       </Stack.Navigator>

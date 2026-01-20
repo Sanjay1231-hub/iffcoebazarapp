@@ -525,6 +525,12 @@ export default function Invoicing() {
     const handleInputChange = (text, field, id) => {
         const updatedItems = rows.map(item => {
         if (item.id === id) {
+
+             // ❌ Prevent input if product not selected
+            if (!item.prdname || item.prdname.trim() === "") {
+                setAlert({ visible: true, title: "Select Product", message: "Please select a product first", type: "warning" });
+                return item;
+            }
             const updatedItem = { ...item, [field]: text };
             
             // Calculate the new value based on qty and rate
@@ -1209,7 +1215,7 @@ export default function Invoicing() {
                         <TextInput
                             style={styles.textInput}
                             placeholder="Select Products"
-                            placeholderTextColor="#545454"
+                            placeholderTextColor="#a3a3a3"
                             editable={false}
                             allowFontScaling={false}
                         />            
@@ -1522,23 +1528,14 @@ export default function Invoicing() {
 
                             </View>
                             <View style={styles.tabInputContainer}>  
-                                <Text style={[styles.label, { paddingRight: 12}]}>Qty:</Text> 
-                                {/* <TextInput
-                                style={[styles.input, { width: '29%', color: '#333', }]}
-                                placeholder="Enter Qty"
-                                value={item.qty}
-                                keyboardType="numeric"
-                                onChangeText={(text) => handleInputChange(text, 'qty', item.id)}
-                                placeholderTextColor="#a3a3a3"
-                                 allowFontScaling={false}
-
-                                /> */}
+                                <Text style={[styles.label, { paddingRight: 12}]}>Qty:</Text>                                
 
                                 <TextInput
                                     style={[styles.input, { width: '29%', color: '#333' }]}
                                     placeholder="Enter Qty"
                                     value={item.qty?.toString() || ""}
                                     keyboardType="numeric"
+                                    editable={!!item.prdname}
                                     onChangeText={(text) => {
                                         // Remove non-digits using regex
                                         const intValue = text.replace(/[^0-9]/g, '');
@@ -1590,7 +1587,7 @@ export default function Invoicing() {
                 <TextInput
                 style={styles.textInput}
                 placeholder="Select Customer"
-                 placeholderTextColor="#545454"
+                 placeholderTextColor="#a3a3a3"
                 editable={false}
                  allowFontScaling={false}
                 />            
@@ -1722,7 +1719,7 @@ export default function Invoicing() {
                 <TextInput
                 style={styles.textInput}
                 placeholder="Payment Method"
-                placeholderTextColor="#545454"
+                placeholderTextColor="#a3a3a3"
                 editable={false}
                  allowFontScaling={false}
                 />            
@@ -2096,8 +2093,7 @@ const styles = StyleSheet.create({
         color: '#000',
         paddingVertical: 0, // prevent extra height from internal padding
         paddingHorizontal: 8,
-        textAlignVertical: 'center', // ✅ ensures vertical centering on Android
-        fontFamily: 'sans-serif',
+        textAlignVertical: 'center', // ✅ ensures vertical centering on Android        
         },
     buttonLov: {
         minHeight: 35,

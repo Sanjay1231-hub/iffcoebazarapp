@@ -312,7 +312,7 @@ const LeaveApply = () => {
               value={reason}
               onChangeText={setReason}
               placeholder="Enter the reason for your leave..."
-              placeholderTextColor='#ddd'
+              placeholderTextColor='#a3a3a3'
               allowFontScaling={false}
             />
           </View>
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   },
   textInput: {
     fontSize: 15,
-    lineHeight: 22,            // Ensures text fits vertically
+    lineHeight: 18,            // Ensures text fits vertically
     height: 40,             // Use minHeight instead of fixed height
     color: '#333',
     backgroundColor: '#fff',

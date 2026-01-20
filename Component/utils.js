@@ -33,6 +33,7 @@ export const formatIndianNumber = (num) => {
 
 // Function to format date as 'dd-MMM-yyyy'
 export const formatDate = (date) => {
+     if (!date) return '--Select--';
     const day = String(date.getDate()).padStart(2, '0');
     const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const month = monthNames[date.getMonth()];

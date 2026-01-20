@@ -133,7 +133,11 @@ const EmployeeDirectory = () => {
   };
 
    const RenderItemComponent = React.memo(({ item }) => (
-        <TouchableOpacity onPress={() => navigation.navigate('EmployeeDetails', { employee: item })} underlayColor={'#EEEEEE'} style={{borderLeftWidth: 1, borderColor: '#ccc'}}>
+        <TouchableOpacity 
+          onPress={() => navigation.navigate('EmployeeDetails', { employee: item })} 
+          underlayColor={'#EEEEEE'} 
+          style={{borderLeftWidth: 1, borderColor: '#ccc'}}
+          >
         <View style={styles.row}>
           <Text style={[styles.cell, { flex: 1.35, textAlign: 'left' }]}>{item.STORE_NAME || 'HO'}</Text>         
           <Text style={[styles.cell, { flex: 2.25, textAlign: 'left' }]}>{item.EMP_NAME || ''}</Text>       
@@ -195,7 +199,7 @@ const EmployeeDirectory = () => {
           renderItem={renderItem}
           keyExtractor={(item, index) => item.FSC_CD ? item.FSC_CD.toString() : index.toString()} 
           ListEmptyComponent={<Text style={styles.emptyMessage}>No data found</Text>}
-          style={{borderColor: '#ccc', borderWidth: 0, height: 'auto' }}
+          style={{borderColor: '#ccc', borderWidth: 0, height: 'auto', paddingBottom: 30 }}
         />
 
         {/* Modal for Phone Call */}
@@ -251,6 +255,7 @@ const EmployeeDirectory = () => {
       flex: 1,
       padding: 5,
       backgroundColor: '#ffffff',
+      marginBottom: 30, 
     },
     searchContainer: {
       flexDirection: 'row',
