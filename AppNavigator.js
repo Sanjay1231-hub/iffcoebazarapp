@@ -42,6 +42,7 @@ import IndentScreen from './Screens/IndentScreen';
 import PartyLedgerReport from './Screens/Franchise/PartyLedgerReport';
 import CashDepositApproval from './Screens/BazarSoft/CashDepositApproval';
 import CustomerImageManager from './Screens/CustomerImageManager';
+import PunchInOutLocation from './Screens/PunchInOutLocation';
 
 
 const Stack = createStackNavigator();
@@ -146,6 +147,7 @@ const AppNavigator = ({ onLogout, userType }) => {
         <Stack.Screen name="PartyLedgerReport" component={PartyLedgerReport} options={{ title: 'Party Ledger Report' }} />  
         <Stack.Screen name="CashDepositApproval" component={CashDepositApproval} options={{ title: 'Cash Deposit Approval' }} />  
         <Stack.Screen name="CustomerImageManager" component={CustomerImageManager} options={{ title: 'Add Customer Image' }} />  
+        <Stack.Screen name="PunchInOutLocation" component={PunchInOutLocation} options={{ title: 'Punch In/Out Geolocation' }} />  
 
       </Stack.Navigator>
     </NavigationContainer>
