@@ -133,6 +133,22 @@ function Home() {
               <Text style={styles.buttonText}>ID/ITGI Card</Text>
             </View>
           )}  
+
+          {rolesForODApply.includes(loggedEmpRole) && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("TrackLocation")} title="TrackLocation" icon="location-outline">
+              </HomeButton>
+              <Text style={styles.buttonText}>Punch In/Out</Text>
+            </View>
+          )}  
+          
+          {rolesForODApply.includes(loggedEmpRole) && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("PunchInOutLocation")} title="PunchInOutLocation" icon="location-outline">
+              </HomeButton>
+              <Text style={styles.buttonText}>Punch In/Out</Text>
+            </View>
+          )}  
         
         </View> 
       </View>
@@ -228,12 +244,10 @@ function Home() {
               <Text style={styles.buttonText}>Party Ledger</Text>
             </View>
           )}     */}
-
             
           </View>
         </View>
       )} 
-
      
 
       <View style={styles.HeadingContainer}>
@@ -261,12 +275,7 @@ function Home() {
             <HomeButton onPress={() => navigateToScreen("StoreMaster")}  title="StoreMaster" icon="server-outline">    
             </HomeButton>
             <Text style={styles.buttonText}>Master</Text>
-          </View> 
-
-        
-
-
-               
+          </View>  
 
           {/* <View style={styles.containerbutton}>
             <HomeButton onPress={() => navigateToScreen("SegmentWiseProfit")}  title="SegmentWiseProfit" icon="analytics-outline">    
@@ -289,7 +298,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     paddingTop: 2,
     paddingHorizontal: 10,
-    paddingBottom: 40, 
+    paddingBottom: 60, 
   },   
   button: {   
     width: 50,
