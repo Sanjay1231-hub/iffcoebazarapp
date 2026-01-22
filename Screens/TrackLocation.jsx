@@ -204,7 +204,7 @@ const TrackLocation = () => {
 
         // 2️⃣ Launch camera
         const result = await ImagePicker.launchCameraAsync({
-          allowsEditing: true,
+          //allowsEditing: true,
           quality: 0.6,     // reduces file size
           base64: false,    // base64 only if really required
         });
