@@ -147,6 +147,7 @@ const LoginPage = ({ onLogin }) => {
         await AsyncStorage.setItem('empBankName', String(userData.BANK_NAME ?? ''));
         await AsyncStorage.setItem('empBankIFSC', String(userData.IFSC_CODE ?? ''));
         await AsyncStorage.setItem('empBloodGroup', String(userData.BLOOD_GROUP ?? ''));
+        await AsyncStorage.setItem('serverTime', userData?.SERVER_TIME || '');
         //await AsyncStorage.setItem('empPhoto', String(userData.EMP_PHOTO ?? ''));
         await AsyncStorage.setItem('userType', selectedValue);
         onLogin();
