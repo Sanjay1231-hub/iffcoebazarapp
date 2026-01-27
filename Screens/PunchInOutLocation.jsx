@@ -16,6 +16,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AlertWithIcon from '../Component/AlertWithIcon';
+import { Ionicons } from '@expo/vector-icons';
+
 
 /* ===================== CONSTANTS ===================== */
 
@@ -26,9 +28,6 @@ const FACE_API = {
   COMPARE_URL: 'https://api-us.faceplusplus.com/facepp/v3/compare',
 };
 
-
-
-const LOCATION_THRESHOLD = 0.0005;
 const FACE_MATCH_SCORE = 80;
 
 /* ===================== COMPONENT ===================== */
@@ -38,17 +37,22 @@ export default function PunchInOutLocation() {
   const [username, setUsername] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [location, setLocation] = useState(null);
-  const [allowedRadius, setAllowedRadius] = useState(null);
+  const [allowedRadius, setAllowedRadius] = useState(50);
   const [distance, setDistance] = useState(0);
-   const [isHovered, setIsHovered] = useState(false);
-   const [isOutHovered, setOutIsHovered] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isOutHovered, setOutIsHovered] = useState(false);
   const [imageUri, setImageUri] = useState(null);
   const [faceDetected, setFaceDetected] = useState(null);
-  const [masterFace, setMasterFace] = useState(null);
- const [responseMessage, setResponseMessage] = useState(null);
+  const [responseMessage, setResponseMessage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
-   const [masterLocation, setMasterLocation] = useState({ latitude: null, longitude: null, allowedRadius: 50 });
+
+  const [masterLocation, setMasterLocation] = useState({
+  latitude: null,
+  longitude: null,
+  allowedRadius: 50,
+  faceRegistered: false
+});
 
 
   const [alert, setAlert] = useState({
@@ -61,7 +65,6 @@ export default function PunchInOutLocation() {
   /* ---------- INIT ---------- */
   useEffect(() => {
     loadUser();
-    // loadMasterFace();    
   }, []);
 
  useEffect(() => {
@@ -98,25 +101,18 @@ export default function PunchInOutLocation() {
     return date.toLocaleTimeString('en-US', { hour12: true });
   };
 
-  // const loadMasterFace = async () => {
-  //   const stored = await AsyncStorage.getItem('MASTER_FACE');
-  //   if (stored) setMasterFace(JSON.parse(stored));
-  // };
-
-  
-
    /* ===================== MAIN FLOW ===================== */
 
   const handlePunch = async (type) => {
     try {
       setLoading(true);
-      setStatus('📍 Fetching location...');      
+      setStatus('📍 Fetching location...');     
 
       const loc = await getAccurateLocation();
-      if (!loc) return;
-      console.log("Get Accurate Location Is", loc);
-      //setLocation(loc);
-
+      //if (!loc) return;
+      if (!loc) throw new Error("Location not available");
+       //console.log("Get Accurate Location Is", loc);
+     
       const livedistance = getDistanceInMeters(
         masterLocation.latitude,
         masterLocation.longitude,
@@ -124,12 +120,12 @@ export default function PunchInOutLocation() {
         loc.longitude
       );
 
+       //console.log("allowed radius is ", allowedRadius);
+       //console.log("live distance  is ", livedistance);
+
       // 🚫 BLOCK if outside radius
-      if (livedistance > allowedRadius) {
-        // Alert.alert(
-        //   'Outside Office Area',
-        //   `You are ${distance.toFixed(2)} meters away. Punch not allowed.`
-        // );
+     
+      if (livedistance > allowedRadius) {     
 
         setAlert({
             visible: true,
@@ -146,15 +142,24 @@ export default function PunchInOutLocation() {
       if (!uri) return;
       setImageUri(uri); 
 
-      // setStatus('👤 Detecting face...');
-      // const detectedFace = await detectFace(uri);
+      setStatus('👤 Detecting face...');
+      const detectedFace = await detectFace(uri);
+      const newFaceToken = faceData.face_token;
 
-      // setStatus('🧠 Verifying face...');
-      // const faceResult = await compareOrRegisterFace(detectedFace);
+      //console.log("masterLocation.faceRegistered", masterLocation.faceRegistered);
 
-      // console.log('Face Verified:', faceResult.confidence);
+      if (!masterLocation.faceRegistered) {
+      // 🟢 FIRST TIME FACE SAVE
+      //await FirstregisterFace(newFaceToken, imageUri);
+      await FirstregisterFace(newFaceToken, imageUri);
+      //await FirstregisterFace("newFaceToken", "imageUri");
+    } else {
+      // 🔵 FACE COMPARE
+      setStatus('🧠 Verifying face...');
+      const faceResult = await compareOrRegisterFace(detectedFace);
+       // console.log('Face Verified:', faceResult.confidence);
 
-      setStatus('💾 Saving attendance...');
+         setStatus('💾 Saving attendance...');
       await savePunchIn(type, loc);
 
       setAlert({
@@ -163,7 +168,17 @@ export default function PunchInOutLocation() {
             message: `Punch ${type === 'IN' ? 'In' : 'Out'} completed successfully!`,
             type: 'success',
           });
+          
       setStatus('✅ Completed');
+    }
+
+      
+
+    
+
+     
+
+
     } catch (err) {
       Alert.alert('Error', err.message);
       setStatus(err.message);
@@ -191,136 +206,245 @@ export default function PunchInOutLocation() {
   return null;
 };
 
-// Fetch master location from API
-  const fetchMasterLocation = async () => {
-    try {
-      const loggedUser = await AsyncStorage.getItem('username');
+// // Fetch master location from API
+//   const fetchMasterLocation = async () => {
+//     try {
+//       const loggedUser = await AsyncStorage.getItem('username');
+//       const postData = {
+//           token: "IEBL0001",
+//           apiId: "59",
+//           inApiParameters: [
+//             {
+//               label: "P_EMPLOYEE_ID",
+//               value: loggedUser
+//             }
+//           ]
+//         };
 
-      const postData = {
-          token: "IEBL0001",
-          apiId: "59",
-          inApiParameters: [
-            {
-              label: "P_EMPLOYEE_ID",
-              value: loggedUser
-            }
-          ]
-        };
+//         const response = await fetch('https://ebazarapi.iffco.in/API', {
+//           method: 'POST',
+//           headers: {
+//             'Content-Type': 'application/json',
+//             'User-Agent': 'ReactNativeApp/1.0',
+//             'Accept': 'application/json',
+//           },
+//           body: JSON.stringify(postData),
+//         });
 
-        const response = await fetch('https://ebazarapi.iffco.in/API', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'User-Agent': 'ReactNativeApp/1.0',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(postData),
-        });
+//         const text = await response.text();
+//         let data;
+//         try {
+//           data = JSON.parse(text);
+//         } catch {
+//           throw new Error('Invalid JSON from server');
+//         }
 
-        const text = await response.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch {
-          throw new Error('Invalid JSON from server');
-        }
+//         const output = data?.output?.[0];
+//         if (!output) throw new Error('Invalid server response');
 
-        console.log('RAW RESPONSE:', text);
+//          // console.log('RAW RESPONSE:', text);        
+//         const isRegistered = output.FACE_DATA_FLAG === "Y";
 
-        const output = data?.output?.[0];
-        if (!output || !output.LATITUDE || !output.LONGITUDE) {
-          throw new Error('Master location not found');
-        }
+//           setMasterLocation({
+//             latitude: parseFloat(output.LATITUDE),
+//             longitude: parseFloat(output.LONGITUDE),
+//             allowedRadius: parseFloat(output.DIST_MTRS) || 50,
+//             faceRegistered: isRegistered
+//           });
 
-        setMasterLocation({
-          latitude: parseFloat(output.LATITUDE),
-          longitude: parseFloat(output.LONGITUDE),
-          allowedRadius: parseFloat(output.DIST_MTRS) || 50,
-        });
+//         } catch (err) {
+//         // console.error('Failed to fetch master location:', err);
+//           Alert.alert('Error', 'Unable to fetch office location');
+//         }
+//     };
 
-      } catch (err) {
-        console.error('Failed to fetch master location:', err);
-        Alert.alert('Error', 'Unable to fetch office location');
-      }
-    };
+const fetchMasterLocation = async () => {
+  try {
+    const loggedUser = await AsyncStorage.getItem('username');
 
-const getCurrentLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Required', 'Location access required');
-      return null;
+    if (!loggedUser) {
+      Alert.alert('Error', 'Username not found in storage');
+      return;
     }
 
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.BestForNavigation, // 🔥 highest
-      timeInterval: 1000,
-      distanceInterval: 0,
+    const postData = {
+      token: "IEBL0001",
+      apiId: "59",
+      inApiParameters: [
+        { label: "P_EMPLOYEE_ID", value: loggedUser }
+      ]
+    };
+
+    const response = await fetch('https://ebazarapi.iffco.in/API', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ReactNativeApp/1.0',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(postData),
     });
 
-    // const currentLoc = {
-    //     latitude: location.coords.latitude,
-    //     longitude: location.coords.longitude,
-    //     mocked: location.mocked,
-    //   };
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status}`);
+    }
 
-      const currentLoc = {
-        latitude: 27.486864,
-        longitude: 77.65421,
-        mocked: location.mocked,
+    const data = await response.json(); // JSON is valid from API
+    const output = data?.output?.[0];
+
+    if (!output) {
+      Alert.alert('Error', 'No office location found');
+      return;
+    }
+
+    setMasterLocation({
+      latitude: parseFloat(output.LATITUDE) || 0,
+      longitude: parseFloat(output.LONGITUDE) || 0,
+      allowedRadius: parseFloat(output.DIST_MTRS) || 50,
+      faceRegistered: output.FACE_DATA_FLAG === "Y",
+      // faceToken: output.FACE_TOKEN || null,
+      // storeName: output.STORE_NAME,
+    });
+
+  } catch (err) {
+    console.log('Error fetching master location:', err);
+    Alert.alert('Error', 'Unable to fetch office location');
+  }
+};
+  
+
+
+
+    const FirstregisterFace = async (newFaceToken, imageUri) => {
+      try {
+
+         // console.log("First Time Registration");    
+        const base64Image = await convertToBase64(imageUri);
+        const user = await AsyncStorage.getItem("username");
+
+        const payload = {
+        token: "IEBL0001",
+        apiId: "60", // registration API
+        inApiParameters: [
+        { label: "P_EMPLOYEE_ID", value: user },
+        { label: "P_FACE_TOKEN", value: newFaceToken ? newFaceToken : "JKHBSVBJJJHHJJJ" },
+        { label: "P_TOTAL_CHUNKS", value: "1" },
+        { label: "P_FILE_BLOB", value: "Jbase64PG" }         
+        ]
       };
 
-    // 🔒 Fake GPS detection (Android only)
-    if (location.mocked) {   
-      setAlert({
-            visible: true,
-            title: 'Fake GPS Detected',
-            message: 'Please disable mock location and try again.',
-            type: 'warning',
-          });
-      return null;
-    }
 
-      setLocation(currentLoc);
+        const response = await fetch("https://ebazarapi.iffco.in/API", {
+        method: "POST",
+        headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'ReactNativeApp/1.0',
+        'Accept': 'application/json',
+        },
+        body: JSON.stringify(payload)
+        });
 
+        const result = await response.json();
 
+        const out1 = result?.output?.OUT_PARAM_1?.toString().trim();
+        const message = result?.output?.OUT_PARAM_2 || "";
 
-       // Calculate distance if master location is available
-      if (masterLocation.latitude && masterLocation.longitude) {
-        const dist = getDistanceInMeters(
-          masterLocation.latitude,
-          masterLocation.longitude,
-          currentLoc.latitude,
-          currentLoc.longitude
-        );
-        setDistance(dist);
+       // console.log("Face Save API:", result);
+
+        // ✅ SUCCESS CHECK
+        if (out1 !== "Y") {
+          throw new Error(message || "Face registration failed");
+        }
+
+              
+
+        // mark face as registered in state
+        //setMasterLocation(prev => ({ ...prev, faceRegistered: true }));
+
+        return true;
+
+      } catch (err) {
+       // console.log("Face Save Error:", err);
+        throw err;
       }
-      setAllowedRadius(masterLocation.allowedRadius);
-
-    const { latitude, longitude, accuracy } = location.coords;
-
-    //console.log('GPS accuracy:', accuracy);
-
-    // ❌ Reject poor GPS
-    if (accuracy > 50) {
-      // Alert.alert(
-      //   'Low GPS Accuracy',
-      //   `Location accuracy is ${Math.round(accuracy)}m. Please move outdoors.`
-      // );
-      setAlert({
-            visible: true,
-            title: 'Low GPS Accuracy',
-            message: `Location accuracy is ${Math.round(accuracy)}m. Please move outdoors.`,
-            type: 'warning',
-          });
-      return null;
-    }
-
-    return {
-      latitude,
-      longitude,
-      accuracy,
     };
-  };
+
+
+
+    const getCurrentLocation = async () => {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission Required', 'Location access required');
+          return null;
+        }
+
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.BestForNavigation, // 🔥 highest
+          timeInterval: 1000,
+          distanceInterval: 0,
+        });
+
+        const currentLoc = {
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+            mocked: location.mocked,
+          };
+
+          // const currentLoc = {
+          //   latitude: 28.526936,
+          //   longitude: 77.219565,
+          //   mocked: location.mocked,
+          // };
+
+        // 🔒 Fake GPS detection (Android only)
+        if (location.mocked) {   
+          setAlert({
+                visible: true,
+                title: 'Fake GPS Detected',
+                message: 'Please disable mock location and try again.',
+                type: 'warning',
+              });
+          return null;
+        }
+
+          setLocation(currentLoc);
+
+
+
+          // Calculate distance if master location is available
+          if (masterLocation.latitude && masterLocation.longitude) {
+            const dist = getDistanceInMeters(
+              masterLocation.latitude,
+              masterLocation.longitude,
+              currentLoc.latitude,
+              currentLoc.longitude
+            );
+            // console.log("Get distance is", dist);
+            setDistance(dist);
+          }
+          setAllowedRadius(masterLocation.allowedRadius);
+
+        const { latitude, longitude, accuracy } = location.coords;
+
+        //console.log('GPS accuracy:', accuracy);
+
+        // ❌ Reject poor GPS
+        if (accuracy > 50) {          
+          setAlert({
+                visible: true,
+                title: 'Low GPS Accuracy',
+                message: `Location accuracy is ${Math.round(accuracy)}m. Please move outdoors.`,
+                type: 'warning',
+              });
+          return null;
+        }
+
+        return {
+          latitude,
+          longitude,
+          accuracy,
+        };
+      };
 
   useEffect(() => {
     const init = async () => {
@@ -333,27 +457,26 @@ const getCurrentLocation = async () => {
 
 
   const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
-    //console.log('Location lat is:', lat1);
-    //console.log('Location lon is:', lon1);
 
-  const R = 6371000; // Earth radius in meters
-  const toRad = (v) => (v * Math.PI) / 180;
+    // console.log("latitude 1 is", lat1);
+    // console.log("latitude 2 is", lat2);
 
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
+    const R = 6371000;
+    const toRad = v => (v * Math.PI) / 180;
 
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) *
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) *
       Math.cos(toRad(lat2)) *
       Math.sin(dLon / 2) ** 2;
 
-      console.log('Location distance is:', R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
 
-      setDistance(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
 
   /* ===================== IMAGE ===================== */
 
@@ -399,12 +522,13 @@ const getCurrentLocation = async () => {
     });
 
     const result = await res.json();
-    console.log('Detected face API result:', result);
+    // console.log('Detected face API result:', result);
     if (result.face_num === 0) {
-        setResponseMessage('No faces detected.');
+        //setResponseMessage('No faces detected.');
+        throw new Error("No face detected");
       } else {
         const faceData = result.faces.map(face => ({
-          face_token: face.face_token,
+          face_token: face.face_token ?? "JKHBSVBJJJHHJJJ",
           face_rectangle: face.face_rectangle,
           attributes: face.attributes,
           landmarks: face.landmark,
@@ -478,7 +602,7 @@ const getCurrentLocation = async () => {
         };
 
       } catch (error) {
-        console.error('Face verification error:', error);
+      //  console.error('Face verification error:', error);
         throw error;
       }
     };
@@ -488,14 +612,17 @@ const getCurrentLocation = async () => {
 
   const savePunchIn = async (punchType, currentLoc) => {
     try {
-      // ✅ Calculate distance from office/master location
       const distance = getDistanceInMeters(masterLocation.latitude, masterLocation.longitude, currentLoc.latitude, currentLoc.longitude);
+
+      // console.log("Master location latitude", masterLocation.latitude);
+      // console.log("Master location longitude", masterLocation.longitude);
+      // console.log("currentLoc location longitude", currentLoc.latitude);
+      // console.log("currentLoc location longitude", currentLoc.longitude);
 
       if (distance > allowedRadius) {
         throw new Error(`You are ${distance.toFixed(2)}m away from office. Punch not allowed.`);
       }
 
-      console.log("Within allowed radius:", distance);
 
       const user = await AsyncStorage.getItem('username');
       const office = await AsyncStorage.getItem('officeCode');
@@ -515,7 +642,7 @@ const getCurrentLocation = async () => {
         ]
       };
 
-      console.log('payload is:', payload);
+      // console.log('payload is:', payload);
 
       const res = await fetch("https://ebazarapi.iffco.in/API", {
         method: "POST",
@@ -536,14 +663,14 @@ const getCurrentLocation = async () => {
         throw new Error("Invalid JSON from server");
       }
 
-      console.log("data posted:", data);
+      // console.log("data posted:", data);
 
       if (!res.ok) {
         throw new Error("Server error while saving attendance location");
       }
 
       const outVal = data?.output?.OUT_PARAM_1?.toString().trim();
-      console.log("outVal posted:", outVal);
+      // console.log("outVal posted:", outVal);
 
       if (!outVal) {
         throw new Error("Invalid response from server");
@@ -559,10 +686,19 @@ const getCurrentLocation = async () => {
         distance
       };
     } catch (err) {
-      console.error('savePunchIn error:', err);
+      //console.error('savePunchIn error:', err);
       throw err;
     }
   };
+
+  const resetPunchState = () => {
+  setImageUri(null);
+  setFaceDetected(null);
+  setStatus('');
+  setResponseMessage('');
+  setLoading(false);
+  // DO NOT reset location — it’s captured at page load
+};
 
 
   /* ===================== UI ===================== */
@@ -587,7 +723,7 @@ const getCurrentLocation = async () => {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.title}>🖼 Face Image</Text>
+        {/* <Text style={styles.title}>🖼 Face Image</Text> */}
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.image} />
         ) : (
@@ -600,15 +736,29 @@ const getCurrentLocation = async () => {
       {status && <Text style={styles.status}>{status}</Text>}
       {responseMessage && <Text style={styles.status}>{responseMessage}</Text>}
 
-      {/* <View style={styles.buttonRow}>
-        <Pressable style={styles.inBtn} onPress={() => handlePunch('I')}>
-          <Text style={styles.btnText}>PUNCH IN</Text>
-        </Pressable>
 
-        <Pressable style={styles.outBtn} onPress={() => handlePunch('O')}>
-          <Text style={styles.btnText}>PUNCH OUT</Text>
-        </Pressable>
-      </View> */}
+
+
+
+      {faceDetected && faceDetected.length > 0 ? (
+        faceDetected.map((face, index) => (
+          <View key={index} style={{
+            padding: 12,
+            marginVertical: 8,
+            backgroundColor: '#f2f2f2',
+            borderRadius: 10
+          }}>
+            <Text>🆔 Token: {face.face_token}</Text>
+            <Text>Width: {face.face_rectangle?.width}</Text>
+            <Text>Height: {face.face_rectangle?.height}</Text>
+          </View>
+        ))
+      ) : (
+        <Text>No face detected</Text>
+      )}
+
+
+    
 
         <View style={styles.modalActions}>                 
             <Pressable
@@ -617,6 +767,7 @@ const getCurrentLocation = async () => {
             onPressOut={() => setOutIsHovered(false)} // Detect when the button press is released
             onPress={() => handlePunch('IN')} >                 
             {/* <Ionicons name="location-outline" size={24} color="#fff" /> */}
+             <Ionicons name="log-in-outline" size={22} color="#fff" />
               <Text style={styles.buttonText}>PUNCH IN</Text>           
             </Pressable>
 
@@ -626,6 +777,7 @@ const getCurrentLocation = async () => {
             onPressIn={() => setIsHovered(true)}  // Detect when the button is pressed
             onPressOut={() => setIsHovered(false)} // Detect when the button press is released
             onPress={() => handlePunch('OUT')} >
+              <Ionicons name="log-out-outline" size={22} color="#fff" />
             <Text style={styles.buttonText}>PUNCH OUT</Text>
             </Pressable>                  
         </View>
@@ -635,7 +787,15 @@ const getCurrentLocation = async () => {
         title={alert.title}
         message={alert.message}
         type={alert.type}
-        onClose={() => setAlert({ ...alert, visible: false })}
+        //onClose={() => setAlert({ ...alert, visible: false })}
+        onClose={() => {
+            setAlert({ ...alert, visible: false });
+
+            // 🔥 Reset punch screen after success
+            if (alert.type === 'success') {
+              resetPunchState();
+            }
+          }}
       />
     </ScrollView>
   );
@@ -681,62 +841,61 @@ const styles = StyleSheet.create({
   btnText: { color: '#fff', fontWeight: '600' },
   status: { marginTop: 10, textAlign: 'center' },
   modalActions: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        width: '100%',
-          marginTop: 10,
-          //marginBottom: 60,
-      },
-      callButton: {
-        backgroundColor: '#068b7aff', 
-        //paddingVertical: 10,
-        //paddingHorizontal: 20,
-       width: '48%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+      marginTop: 10,
+      //marginBottom: 60,
+  },
+  callButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    backgroundColor: '#068b7aff', 
+    gap: 6,      
+    width: '48%',
     padding: 14,
+    borderRadius: 30,   
+    borderWidth: 1,
+    borderColor: '#f5f5f5',
+    width: '48%',
+    alignItems: 'center',      
+    // Shadow for iOS
+    shadowColor: '#000', // Color of the shadow
+    shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
+    shadowOpacity: 0.1, // Transparency of the shadow
+    shadowRadius: 5, // Blur effect of the shadow
+    // Shadow for android
+    elevation: 5
+  },
+  callbuttonHovered: {
+    backgroundColor: '#03a18cff', 
+  },
+  button: {
+    backgroundColor: '#faae3c',    
+    width: '48%',
     borderRadius: 30,
+    borderWidth: 1,
+    borderColor: '#f5f5f5',
     alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#f5f5f5',
-        width: '48%',
-        alignItems: 'center',
-        //justifyContent: 'space-around',
-        // Shadow for iOS
-        shadowColor: '#000', // Color of the shadow
-        shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
-        shadowOpacity: 0.1, // Transparency of the shadow
-        shadowRadius: 5, // Blur effect of the shadow
-        // Shadow for android
-        elevation: 5
-      },
-      callbuttonHovered: {
-        backgroundColor: '#05cab0ff', 
-      },
-      button: {
-        backgroundColor: '#faae3c',
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        width: '48%',
-        borderRadius: 30,
-        borderWidth: 1,
-        borderColor: '#f5f5f5',
-        alignItems: 'center',
-        justifyContent: 'space-around',
-        // Shadow for iOS
-        shadowColor: '#000', // Color of the shadow
-        shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
-        shadowOpacity: 0.1, // Transparency of the shadow
-        shadowRadius: 5, // Blur effect of the shadow
-        // Shadow for android
-        elevation: 5
-      },
-      buttonHovered: {
-        backgroundColor: '#fabb5cff',
-      },
-      buttonText: {
-        color: '#fff',
-        fontSize: 16,
-        fontFamily: 'sans-serif',
-        fontWeight: '600',
-        letterSpacing: 0.3, 
-      },
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    // Shadow for iOS
+    shadowColor: '#000', // Color of the shadow
+    shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
+    shadowOpacity: 0.1, // Transparency of the shadow
+    shadowRadius: 5, // Blur effect of the shadow
+    // Shadow for android
+    elevation: 5
+  },
+  buttonHovered: {
+    backgroundColor: '#fabb5cff',
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: 'sans-serif',
+    fontWeight: '600',
+    letterSpacing: 0.3, 
+  },  
 });
