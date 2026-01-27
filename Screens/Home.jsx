@@ -132,17 +132,9 @@ function Home() {
               </HomeButton>
               <Text style={styles.buttonText}>ID/ITGI Card</Text>
             </View>
-          )}  
+          )}            
 
-          {rolesForODApply.includes(loggedEmpRole) && (
-             <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("TrackLocation")} title="TrackLocation" icon="location-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Punch In/Out</Text>
-            </View>
-          )}  
-          
-          {rolesForODApply.includes(loggedEmpRole) && (
+          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
              <View style={styles.containerbutton}>
               <HomeButton onPress={() => navigateToScreen("PunchInOutLocation")} title="PunchInOutLocation" icon="location-outline">
               </HomeButton>
