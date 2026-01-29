@@ -42,17 +42,19 @@ export default function PunchInOutLocation() {
   const [isHovered, setIsHovered] = useState(false);
   const [isOutHovered, setOutIsHovered] = useState(false);
   const [imageUri, setImageUri] = useState(null);
-  const [faceDetected, setFaceDetected] = useState(null);
+  //const [faceDetected, setFaceDetected] = useState(null);
+  const [faceDetected, setFaceDetected] = useState([]); // MUST be empty array
   const [responseMessage, setResponseMessage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
 
+  // Your Master Location State
   const [masterLocation, setMasterLocation] = useState({
-  latitude: null,
-  longitude: null,
-  allowedRadius: 50,
-  faceRegistered: false
-});
+    latitude: 28.526936, // Sample Master Lat
+    longitude: 77.219565, // Sample Master Lon
+    allowedRadius: 50,
+    faceRegistered: true
+  });
 
 
   const [alert, setAlert] = useState({
@@ -143,8 +145,13 @@ export default function PunchInOutLocation() {
       setImageUri(uri); 
 
       setStatus('👤 Detecting face...');
-      const detectedFace = await detectFace(uri);
-      const newFaceToken = faceData.face_token;
+      //const detectedFace = await detectFace(uri);
+      const detectedFace = await detectCapturedImage(uri);
+      //const newFaceToken = faceData.face_token;
+      if (!detectedFace?.face_token) {
+        throw new Error("Face token not received");
+      }
+      const newFaceToken = detectedFace.face_token;      
 
       //console.log("masterLocation.faceRegistered", masterLocation.faceRegistered);
 
@@ -156,7 +163,7 @@ export default function PunchInOutLocation() {
     } else {
       // 🔵 FACE COMPARE
       setStatus('🧠 Verifying face...');
-      const faceResult = await compareOrRegisterFace(detectedFace);
+        const faceResult = await compareOrRegisterFace(detectedFace);
        // console.log('Face Verified:', faceResult.confidence);
 
          setStatus('💾 Saving attendance...');
@@ -508,41 +515,110 @@ const fetchMasterLocation = async () => {
 
   /* ===================== FACE ===================== */
 
-  const detectFace = async (uri) => {
-    const base64 = await convertToBase64(uri);
+  // const detectFace = async (uri) => {
+  //   const base64 = await convertToBase64(uri);
+
+  //   const formData = new FormData();
+  //   formData.append('api_key', FACE_API.KEY);
+  //   formData.append('api_secret', FACE_API.SECRET);
+  //   formData.append('image_base64', base64);
+
+  //   const res = await fetch(FACE_API.DETECT_URL, {
+  //     method: 'POST',
+  //     body: formData,
+  //   });
+
+  //   const result = await res.json();
+  //   // console.log('Detected face API result:', result);
+  //   if (result.face_num === 0) {
+  //       //setResponseMessage('No faces detected.');
+  //       throw new Error("No face detected");
+  //     } else {
+  //       const faceData = result.faces.map(face => ({
+  //         face_token: face.face_token ?? "JKHBSVBJJJHHJJJ",
+  //         face_rectangle: face.face_rectangle,
+  //         attributes: face.attributes,
+  //         landmarks: face.landmark,
+  //       }));
+
+
+  //        const face = result.faces[0];
+  //          //setFaceDetected(face);
+
+  //       setFaceDetected(faceData);
+  //       setResponseMessage('Face detected successfully');
+
+  //       return face;
+  //     }
+  // };
+const detectCapturedImage = async (imageUri) => {
+  try {
+    if (!imageUri) {
+      setResponseMessage("Image URI missing");
+      setFaceDetected([]); // always keep array
+      return [];
+    }
+
+    const base64Image = await convertToBase64(imageUri);
+
+    if (!base64Image) {
+      setResponseMessage("Image conversion failed");
+      setFaceDetected([]);
+      return [];
+    }
 
     const formData = new FormData();
     formData.append('api_key', FACE_API.KEY);
     formData.append('api_secret', FACE_API.SECRET);
-    formData.append('image_base64', base64);
+    formData.append('image_base64', base64Image);
+     
 
-    const res = await fetch(FACE_API.DETECT_URL, {
+    // Send the POST request to the API endpoint
+    const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
       method: 'POST',
       body: formData,
     });
 
-    const result = await res.json();
-    // console.log('Detected face API result:', result);
-    if (result.face_num === 0) {
-        //setResponseMessage('No faces detected.');
-        throw new Error("No face detected");
+    const responseText = await response.text(); // Get the raw response as text
+    const contentType = response.headers.get('Content-Type');
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    if (contentType && contentType.includes('application/json')) {
+      const result = JSON.parse(responseText); // Parse the JSON if content is JSON
+      //console.log('Upload face API result:', result);
+
+      if (result.face_num === 0) {
+        setResponseMessage('No faces detected.');
       } else {
-        const faceData = result.faces.map(face => ({
-          face_token: face.face_token ?? "JKHBSVBJJJHHJJJ",
+        // Extract face data (tokens, rectangle, attributes, landmarks)
+        const faces = result.faces;
+        const faceData = faces.map((face) => ({
+          face_token: face.face_token,
           face_rectangle: face.face_rectangle,
           attributes: face.attributes,
           landmarks: face.landmark,
         }));
 
-         const face = result.faces[0];
-           //setFaceDetected(face);
-
         setFaceDetected(faceData);
-        setResponseMessage('Face detected successfully');
+        setResponseMessage("Face detected successfully!");
 
-        return face;
+        return faceData;
       }
-  };
+    } else {
+      throw new Error('Response is not JSON format');
+    }      
+
+  } catch (error) {
+    console.log("Face detect error:", error);
+    setFaceDetected([]); // prevent UI crash
+    setResponseMessage(`Detection failed: ${error.message}`);
+    return [];
+  }
+};
+
 
 
   const compareOrRegisterFace = async (detectedFace) => {
@@ -606,6 +682,59 @@ const fetchMasterLocation = async () => {
         throw error;
       }
     };
+
+    // const compareFaces = async () => {
+    //     //setLoading(true);
+    //     setResponseMessage(null);
+    //     //console.log("faceData.face_token", faceData[0].face_token);
+    //     //console.log("faceDetectedData.face_token", faceDetectedData[0].face_token);
+      
+    //     try {
+    //       const formData = new FormData();
+    //       formData.append('api_key', 'RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_'); // Replace with your actual API key
+    //       formData.append('api_secret', 'LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP'); // Replace with your actual API secret
+    //       formData.append('face_token1', faceData[0].face_token); // The face token of the first face
+    //       formData.append('face_token2', faceDetectedData[0].face_token); // The face token of the second face
+      
+    //       // Send the POST request to the Face++ Face Compare API
+    //       const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/compare', {
+    //         method: 'POST',
+    //         body: formData,
+    //       });
+      
+    //       const responseText = await response.text(); // Get the raw response as text
+    //       const contentType = response.headers.get('Content-Type');
+      
+    //       if (!response.ok) {
+    //         throw new Error(`HTTP error! Status: ${response.status}`);
+    //       }
+      
+    //       if (contentType && contentType.includes('application/json')) {
+    //         const result = JSON.parse(responseText); // Parse the JSON if content is JSON
+    //         //console.log('Face comparison result:', result);
+      
+    //         // Check if the comparison is successful and output the similarity score
+    //         if (result.error_message) {
+    //           throw new Error(result.error_message);
+    //         }
+      
+    //         const similarityScore = result.confidence; // Similarity score between 0 and 100
+    //         if (similarityScore > 80) {
+    //           setResponseMessage('Faces are similar with a confidence of ' + similarityScore + '%');
+    //         } else {
+    //           setResponseMessage('Faces are not similar with a confidence of ' + similarityScore + '%');
+    //         }
+      
+    //       } else {
+    //         throw new Error('Response is not JSON format');
+    //       }
+    //     } catch (error) {
+    //       setResponseMessage(`Request failed: ${error.message}`);
+    //       //console.error('Error:', error);
+    //     } finally {
+    //       //setLoading(false);
+    //     }
+    //   };
 
 
   /* ===================== ATTENDANCE ===================== */
@@ -693,7 +822,7 @@ const fetchMasterLocation = async () => {
 
   const resetPunchState = () => {
   setImageUri(null);
-  setFaceDetected(null);
+  setFaceDetected([]);
   setStatus('');
   setResponseMessage('');
   setLoading(false);
@@ -704,7 +833,11 @@ const fetchMasterLocation = async () => {
   /* ===================== UI ===================== */
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+      >
       <View style={styles.header}>
         <Text style={styles.user}>{username}</Text>             
         {/* <Text style={styles.time}>{currentTime.toLocaleTimeString()}</Text>         */}
@@ -739,8 +872,8 @@ const fetchMasterLocation = async () => {
 
 
 
-
-      {faceDetected && faceDetected.length > 0 ? (
+{/* 
+      {Array.isArray(faceDetected) && faceDetected.length > 0 ? (
         faceDetected.map((face, index) => (
           <View key={index} style={{
             padding: 12,
@@ -755,19 +888,43 @@ const fetchMasterLocation = async () => {
         ))
       ) : (
         <Text>No face detected</Text>
-      )}
+      )} */}
+
+
+      {/* {faceDetected && faceDetected.length > 0 && (
+                    <View style={{ marginTop: 20 }}>
+                      {faceDetected.map((facedetected, index) => (
+                        <View key={index} style={{
+                          padding: 12,
+                          marginVertical: 8,
+                          backgroundColor: '#f2f2f2',
+                          borderRadius: 10
+                        }}>
+                           <Text>Face {index + 1}:</Text>
+                           <Text>🆔 Token: {facedetected.face_token}</Text>
+                            <Text>Width: {facedetected.face_rectangle?.width}</Text>
+                            <Text>Height: {facedetected.face_rectangle?.height}</Text>                        
+                          <Text>Face Token: {facedetected.face_token}</Text>                        
+                          <Text>Gender: {facedetected.attributes.gender.value}</Text>
+                          <Text>Age: {facedetected.attributes.age.value}</Text>
+                         
+                        </View>
+                      ))}
+                    </View>
+                  )} */}
+
 
 
     
-
+ 
         <View style={styles.modalActions}>                 
             <Pressable
             style={[styles.button, isOutHovered && styles.buttonHovered]}                
             onPressIn={() => setOutIsHovered(true)}  // Detect when the button is pressed
             onPressOut={() => setOutIsHovered(false)} // Detect when the button press is released
             onPress={() => handlePunch('IN')} >                 
-            {/* <Ionicons name="location-outline" size={24} color="#fff" /> */}
-             <Ionicons name="log-in-outline" size={22} color="#fff" />
+          
+             <Ionicons name="log-in-outline" size={24} color="#fff" />
               <Text style={styles.buttonText}>PUNCH IN</Text>           
             </Pressable>
 
@@ -804,7 +961,7 @@ const fetchMasterLocation = async () => {
 /* ===================== STYLES ===================== */
 
 const styles = StyleSheet.create({
-  container: { padding: 12, backgroundColor: '#f5f5f5', marginBottom: 40 },
+  container: { padding: 12, backgroundColor: '#f5f5f5' },
   header: { marginBottom: 10, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center' },
   user: { fontSize: 16, fontWeight: '400', marginBottom: 20, color: '#0466f8ff' },
   time: { fontSize: 30, color: '#666', fontWeight: '600' },
@@ -815,6 +972,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
+    //paddingBottom: 320,
   },
   title: { fontWeight: '600', marginBottom: 5 },
   image: { width: 160, height: 200, borderRadius: 6 },
@@ -853,7 +1011,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#068b7aff', 
     gap: 6,      
     width: '48%',
-    padding: 14,
+    padding: 10,
     borderRadius: 30,   
     borderWidth: 1,
     borderColor: '#f5f5f5',
@@ -893,7 +1051,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: 'sans-serif',
     fontWeight: '600',
     letterSpacing: 0.3, 

@@ -141,6 +141,16 @@ function Home() {
               <Text style={styles.buttonText}>Punch In/Out</Text>
             </View>
           )}  
+         
+
+          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("PunchScreen")} title="PunchScreen" icon="location-outline">
+              </HomeButton>
+              <Text style={styles.buttonText}>PunchScreen</Text>
+            </View>
+          )}  
+         
         
         </View> 
       </View>
@@ -290,7 +300,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     paddingTop: 2,
     paddingHorizontal: 10,
-    paddingBottom: 60, 
+    paddingBottom: 120,
   },   
   button: {   
     width: 50,

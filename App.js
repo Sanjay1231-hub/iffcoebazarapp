@@ -67,7 +67,7 @@ const App = () => {
     resetTimer(); // Reset the logout timer on login
 
     // Save token only after login is confirmed
-    if (expoPushToken) {
+    if (isLoggedIn && expoPushToken) {
       await saveTokenToBackend(expoPushToken);
     }
 
@@ -152,17 +152,28 @@ useEffect(() => {
       }
 
       // get token
-      const token = (await NotificationsModule.getExpoPushTokenAsync()).data;
+      const token = (await NotificationsModule.getExpoPushTokenAsync()).data;      
       //console.log('Expo Push Token:', token);
       setExpoPushToken(token);
       //await saveTokenToBackend(token);
 
       // Android channel
        if (Platform.OS === 'android') {
-          Notifications.setNotificationChannelAsync('default', {
+          // Notifications.setNotificationChannelAsync('default', {
+          //   name: 'Default',
+          //   importance: Notifications.AndroidImportance.MAX,
+          //   sound: 'default', // 👈 ensures sound plays
+          //   vibrationPattern: [0, 250, 250, 250],
+          //   lightColor: '#FF231F7C',
+          // });
+
+
+/////// code changed on 29/01/2026
+
+          NotificationsModule.setNotificationChannelAsync('default', {
             name: 'Default',
-            importance: Notifications.AndroidImportance.MAX,
-            sound: 'default', // 👈 ensures sound plays
+            importance: NotificationsModule.AndroidImportance.MAX,
+            sound: 'default',
             vibrationPattern: [0, 250, 250, 250],
             lightColor: '#FF231F7C',
           });
@@ -270,8 +281,36 @@ useEffect(() => {
       });
 
       if (!response.ok) throw new Error(`Server returned: ${response.status}`);
+      //  const text = await response.text();
+      //           let result;
+      //           try {
+      //               result = JSON.parse(text);
+      //           } catch {
+      //               throw new Error("Invalid JSON in server response");
+      //           }
+
+      //            // ✅ Oracle OUT_PARAM_1 handling
+      //           const out = result.output?.OUT_PARAM_1;
+      //           if (out) {
+      //               const outVal = out.toString().trim();
+
+      //               if (/ORA-\d+/i.test(outVal) || outVal.toUpperCase().includes("ERROR")) {
+      //               // 🚨 stop immediately if Oracle error
+      //               setAlert({
+      //                   visible: true,
+      //                   title: "Error",
+      //                   message: outVal,
+      //                   type: "error",
+      //               });
+      //               return;
+      //               }
+      //           } else {
+      //               throw new Error("Unexpected server response");
+      //           }
 
       await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
+
+
        //Alert.alert("Token successfully saved.", token);
       //console.log('Token successfully saved:', token);
     } catch (error) {
