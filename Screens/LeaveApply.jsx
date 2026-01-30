@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import LeaveApplyDayPicker from '../Component/LeaveApplyDayPicker';
 import LeavePurpose from '../Component/LeavePurpose';
@@ -244,9 +244,13 @@ const LeaveApply = () => {
   
 
   return (
-   <ScrollView contentContainerStyle={styles.container} refreshControl={
-           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-         }>
+      <KeyboardAvoidingView 
+         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+         style={{ flex: 1 }}
+       >
+         <ScrollView contentContainerStyle={styles.container} refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                  }>
       {loading ? (
        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ transform: [{ scale: 0.6 }] }}>
@@ -354,6 +358,8 @@ const LeaveApply = () => {
         onClose={() => setAlert({ ...alert, visible: false })}
       />
     </ScrollView>
+
+    </KeyboardAvoidingView>
   );
 };
 

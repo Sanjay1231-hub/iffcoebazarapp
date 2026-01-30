@@ -20,6 +20,12 @@ const MASTER_LOCATION = {
   allowedRadius: 50, // meters
 };
 
+const FACE_API = {
+  KEY: "YOUR_API_KEY",
+  SECRET: "YOUR_API_SECRET",
+  DETECT_URL: "https://api-us.faceplusplus.com/facepp/v3/detect",
+};
+
 export default function PunchScreen() {
   const [username, setUsername] = useState("User");
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -80,12 +86,24 @@ export default function PunchScreen() {
     try {
       const coords = await getLocation();
 
+    //   const d = getDistance(
+    //     MASTER_LOCATION.latitude,
+    //     MASTER_LOCATION.longitude,
+    //     coords.latitude,
+    //     coords.longitude
+    //   );
+
+/// only for tesing
       const d = getDistance(
         MASTER_LOCATION.latitude,
         MASTER_LOCATION.longitude,
-        coords.latitude,
-        coords.longitude
+        28.6139,
+        77.2090
       );
+
+ 
+
+
 
       setDistance(d);
 

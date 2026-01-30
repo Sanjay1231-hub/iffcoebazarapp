@@ -141,6 +141,15 @@ function Home() {
               <Text style={styles.buttonText}>Punch In/Out</Text>
             </View>
           )}  
+
+
+          {/* {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("TrackLocation")} title="TrackLocation" icon="location-outline">
+              </HomeButton>
+              <Text style={styles.buttonText}>TrackLocation</Text>
+            </View>
+          )}   */}
          
 
           {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
