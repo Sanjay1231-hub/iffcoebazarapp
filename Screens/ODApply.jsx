@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Platform, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Platform, ScrollView, RefreshControl, KeyboardAvoidingView } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import ODLeaveTypePicker from '../Component/ODLeaveTypePicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -86,8 +86,11 @@ const ODApply = () => {
         
           if (result?.output && Array.isArray(result.output) && result.output.length > 0) {
             const details = result.output[0];
-            if (details?.TIME_IN) {
-              setPunchIn(String(details.TIME_IN));
+
+            // console.log("punch in", details.TIME_IN);
+            // console.log("punch in", details.TIME_OUT);
+            if (details?.TIME_IN || details.TIME_OUT) {
+              setPunchIn(details.TIME_IN ? String(details.TIME_IN) : "0.0");
               setPunchOut(details.TIME_OUT ? String(details.TIME_OUT) : "0.0");
             } else {
               setMessage("Punch details not found");
@@ -215,142 +218,149 @@ const formatTime = (text, setter) => {
   };
 
 return (
-    <ScrollView contentContainerStyle={styles.container} refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }>
-      <View style={styles.ODbuttonContainer}>   
-      <Text style={styles.label}>
-          OD / Time Loss Date<Text style={styles.asterisk}>*</Text>
-        </Text>    
-        <TouchableOpacity
-          onPress={() => navigation.navigate('ODHistory')}
-          //style={styles.historyButton}
-        >
-          <Text style={styles.odText}> OD History</Text>
-        </TouchableOpacity>
-      </View>
 
-    <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.dateButton}>
-        <Text style={styles.dateText}>{formatDate(selectedDate)}</Text>
-      </TouchableOpacity>
-    
-      {showDatePicker && (
-        <DateTimePicker
-          value={selectedDate || new Date()}
-          mode="date"
-          display="default"
-          onChange={handleDateChange}
-        />
-      )}
+  
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+    >
+      <ScrollView contentContainerStyle={styles.container} refreshControl={
+                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+               }>
+          <View style={styles.ODbuttonContainer}>   
+          <Text style={styles.label}>
+              OD / Time Loss Date<Text style={styles.asterisk}>*</Text>
+            </Text>    
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ODHistory')}
+              //style={styles.historyButton}
+            >
+              <Text style={styles.odText}> OD History</Text>
+            </TouchableOpacity>
+          </View>
 
-      <View style={styles.table}>
-        <View style={styles.row}>
-          <Text style={[styles.cell, styles.heading, { borderRightWidth: 1, borderRightColor: '#ddd' }]}>Punch In</Text>
-          <Text style={[styles.cell, styles.heading]}>Punch Out</Text>
-        </View>
-          {/* Display Punch In and Punch Out Times */}
-          {punchIn && punchOut ? (
-                <View style={[styles.row, { height: 60 }]}>
-                <Text style={[styles.cell, { borderRightWidth: 1, borderRightColor: '#ddd' }]}>{punchIn}</Text>
-                <Text style={styles.cell}>{punchOut}</Text>              
-      
-              </View>
-            ) : (
-                message ? (
-                    <View style={[styles.row, { height: 60, justifyContent: 'center', padding: 10 }]}>
-                      <Text>{message}</Text> 
-                    </View>// Display the message if no data
-                ) : <View style={[styles.row, { height: 60, justifyContent: 'center', padding: 10 }]}>
-                      <Text>{message}</Text> 
-                    </View> // If no message, render nothing
-            )}
-
-      </View>
-
-      <View style={{ marginBottom: 10,}}>
-        <Text style={styles.label}>From Time<Text style={styles.asterisk}>*</Text></Text>
-        <TextInput
-            style={styles.textInput}
-            value={fromTime}
-            onChangeText={(text) => formatTime(text, setFromTime)}
-            //onChangeText={handleFromTimeChange}
-            placeholder="HH.MM"
-            placeholderTextColor="#a3a3a3"
-            maxLength={5}
-             allowFontScaling={false}
-            //keyboardType="numeric"
-        />
-      </View>
-
-      <Text style={styles.label}>To Time<Text style={styles.asterisk}>*</Text></Text>
-      <TextInput
-            style={styles.textInput}
-            value={toTime}
-            onChangeText={(text) => formatTime(text, setToTime)}
-            //onChangeText={handleToTimeChange}
-            placeholder="HH.MM"
-            placeholderTextColor="#a3a3a3"
-             allowFontScaling={false}
-            maxLength={5}
-            //keyboardType="numeric"
-        />
-
-       <Text style={[styles.note, { fontSize: 13 }]}>*Time Should be in hh.mm format only</Text>     
-
-      <Text style={styles.label}>OD / Time Loss Reason<Text style={styles.asterisk}>*</Text></Text>
-      <View style={{ marginBottom: 10,}}>
-        <ODLeaveTypePicker selectedValue={leaveType} onValueChange={handleLeaveTypeChange} />
-      </View>
-
-      <Text style={styles.label}>Remarks<Text style={styles.asterisk}>*</Text></Text>
-      <TextInput
-        style={styles.textInput}
-        multiline
-        numberOfLines={2}
-        value={reason}
-        onChangeText={setReason}
-        placeholder="Enter the reason for your leave"
-        placeholderTextColor='#a3a3a3'
-         allowFontScaling={false}
-      />
-
-      <View style={styles.buttonContainer}>
-        {/* <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}  disabled={isSubmitting}>
-          <Text style={styles.submitText}>
-             {isSubmitting ? "Submiting..." : "Submit"}
-            </Text>
-        </TouchableOpacity>       */}
-        <TouchableOpacity
-                    style={[
-                        styles.submitButton,
-                        isSubmitting && styles.saveButtonDisabled
-                    ]}
-                    onPress={handleSubmit}
-                    disabled={isSubmitting}
-                    >
-                    <Text style={styles.submitText}>
-                        {isSubmitting ? "Submiting..." : "Submit"}
-                    </Text>
-                </TouchableOpacity>
-
+        <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.dateButton}>
+            <Text style={styles.dateText}>{formatDate(selectedDate)}</Text>
+          </TouchableOpacity>
         
-      </View>
+          {showDatePicker && (
+            <DateTimePicker
+              value={selectedDate || new Date()}
+              mode="date"
+              display="default"
+              onChange={handleDateChange}
+            />
+          )}
 
-      {/* Reusable Custom Alert */}
-      <AlertWithIcon
-        visible={alert.visible}
-        title={alert.title}
-        message={alert.message}
-        type={alert.type}
-        onClose={() => setAlert({ ...alert, visible: false })}
-      />
-    </ScrollView>
+          <View style={styles.table}>
+            <View style={styles.row}>
+              <Text style={[styles.cell, styles.heading, { borderRightWidth: 1, borderRightColor: '#ddd' }]}>Punch In</Text>
+              <Text style={[styles.cell, styles.heading]}>Punch Out</Text>
+            </View>
+              {/* Display Punch In and Punch Out Times */}
+              {punchIn && punchOut ? (
+                    <View style={[styles.row, { height: 60 }]}>
+                    <Text style={[styles.cell, { borderRightWidth: 1, borderRightColor: '#ddd' }]}>{punchIn}</Text>
+                    <Text style={styles.cell}>{punchOut}</Text>              
+          
+                  </View>
+                ) : (
+                    message ? (
+                        <View style={[styles.row, { height: 60, justifyContent: 'center', padding: 10 }]}>
+                          <Text>{message}</Text> 
+                        </View>// Display the message if no data
+                    ) : <View style={[styles.row, { height: 60, justifyContent: 'center', padding: 10 }]}>
+                          <Text>{message}</Text> 
+                        </View> // If no message, render nothing
+                )}
+
+          </View>
+
+          <View style={{ marginBottom: 10,}}>
+            <Text style={styles.label}>From Time<Text style={styles.asterisk}>*</Text></Text>
+            <TextInput
+                style={styles.textInput}
+                value={fromTime}
+                onChangeText={(text) => formatTime(text, setFromTime)}
+                //onChangeText={handleFromTimeChange}
+                placeholder="HH.MM"
+                placeholderTextColor="#a3a3a3"
+                maxLength={5}
+                allowFontScaling={false}
+                //keyboardType="numeric"
+            />
+          </View>
+
+          <Text style={styles.label}>To Time<Text style={styles.asterisk}>*</Text></Text>
+          <TextInput
+                style={styles.textInput}
+                value={toTime}
+                onChangeText={(text) => formatTime(text, setToTime)}
+                //onChangeText={handleToTimeChange}
+                placeholder="HH.MM"
+                placeholderTextColor="#a3a3a3"
+                allowFontScaling={false}
+                maxLength={5}
+                //keyboardType="numeric"
+            />
+
+          <Text style={[styles.note, { fontSize: 13 }]}>*Time Should be in hh.mm format only</Text>     
+
+          <Text style={styles.label}>OD / Time Loss Reason<Text style={styles.asterisk}>*</Text></Text>
+          <View style={{ marginBottom: 10,}}>
+            <ODLeaveTypePicker selectedValue={leaveType} onValueChange={handleLeaveTypeChange} />
+          </View>
+
+          <Text style={styles.label}>Remarks<Text style={styles.asterisk}>*</Text></Text>
+          <TextInput
+            style={styles.textInput}
+            multiline
+            numberOfLines={2}
+            value={reason}
+            onChangeText={setReason}
+            placeholder="Enter the reason for your leave"
+            placeholderTextColor='#a3a3a3'
+            allowFontScaling={false}
+          />
+
+          <View style={styles.buttonContainer}>
+            {/* <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}  disabled={isSubmitting}>
+              <Text style={styles.submitText}>
+                {isSubmitting ? "Submiting..." : "Submit"}
+                </Text>
+            </TouchableOpacity>       */}
+            <TouchableOpacity
+                        style={[
+                            styles.submitButton,
+                            isSubmitting && styles.saveButtonDisabled
+                        ]}
+                        onPress={handleSubmit}
+                        disabled={isSubmitting}
+                        >
+                        <Text style={styles.submitText}>
+                            {isSubmitting ? "Submiting..." : "Submit"}
+                        </Text>
+                    </TouchableOpacity>
+
+            
+          </View>
+
+          {/* Reusable Custom Alert */}
+          <AlertWithIcon
+            visible={alert.visible}
+            title={alert.title}
+            message={alert.message}
+            type={alert.type}
+            onClose={() => setAlert({ ...alert, visible: false })}
+          />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flexGrow: 1,  // Ensure the content container grows
+    flex: 1,  // Ensure the content container grows
     backgroundColor: '#fff',
     paddingHorizontal: 10,
     paddingBottom: 20,

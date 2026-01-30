@@ -47,14 +47,22 @@ export default function PunchInOutLocation() {
   const [responseMessage, setResponseMessage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
+  const [masterLocation, setMasterLocation] = useState([]);
 
-  // Your Master Location State
-  const [masterLocation, setMasterLocation] = useState({
-    latitude: 28.526936, // Sample Master Lat
-    longitude: 77.219565, // Sample Master Lon
-    allowedRadius: 50,
-    faceRegistered: true
-  });
+  // // Your Master Location State
+  // const [masterLocation, setMasterLocation] = useState({
+  //   latitude: 28.526936, // Sample Master Lat
+  //   longitude: 77.219565, // Sample Master Lon
+  //   allowedRadius: 50,
+  //   faceRegistered: true
+  // });
+
+  // const [loc, setLoc] = useState({
+  //   latitude: 28.526936, // Sample Master Lat
+  //   longitude: 77.219565, // Sample Master Lon
+  //   //allowedRadius: 13,
+  //   //faceRegistered: true
+  // });
 
 
   const [alert, setAlert] = useState({
@@ -132,7 +140,7 @@ export default function PunchInOutLocation() {
         setAlert({
             visible: true,
             title: 'Outside Office Area',
-            message: `You are ${distance.toFixed(2)} meters away. Punch not allowed.`,
+            message: `You are ${livedistance.toFixed(2)} meters away. Punch not allowed.`,
             type: 'warning',
           });
         return;
@@ -148,25 +156,24 @@ export default function PunchInOutLocation() {
       //const detectedFace = await detectFace(uri);
       const detectedFace = await detectCapturedImage(uri);
       //const newFaceToken = faceData.face_token;
-      if (!detectedFace?.face_token) {
+      if (!detectedFace || detectedFace.length == 0) {
         throw new Error("Face token not received");
       }
-      const newFaceToken = detectedFace.face_token;      
+      const newFaceToken = detectedFace[0].face_token;      
 
-      //console.log("masterLocation.faceRegistered", masterLocation.faceRegistered);
+      console.log("detected face token", detectedFace[0].face_token);
+      console.log("masterLocation.faceRegistered", masterLocation.faceRegistered);
 
       if (!masterLocation.faceRegistered) {
       // 🟢 FIRST TIME FACE SAVE
-      //await FirstregisterFace(newFaceToken, imageUri);
-      await FirstregisterFace(newFaceToken, imageUri);
-      //await FirstregisterFace("newFaceToken", "imageUri");
+     // await FirstregisterFace(newFaceToken, imageUri);
     } else {
       // 🔵 FACE COMPARE
       setStatus('🧠 Verifying face...');
-        const faceResult = await compareOrRegisterFace(detectedFace);
-       // console.log('Face Verified:', faceResult.confidence);
+        await compareOrRegisterFace(detectedFace);     
 
          setStatus('💾 Saving attendance...');
+
       await savePunchIn(type, loc);
 
       setAlert({
@@ -177,14 +184,7 @@ export default function PunchInOutLocation() {
           });
           
       setStatus('✅ Completed');
-    }
-
-      
-
-    
-
-     
-
+    } 
 
     } catch (err) {
       Alert.alert('Error', err.message);
@@ -213,57 +213,6 @@ export default function PunchInOutLocation() {
   return null;
 };
 
-// // Fetch master location from API
-//   const fetchMasterLocation = async () => {
-//     try {
-//       const loggedUser = await AsyncStorage.getItem('username');
-//       const postData = {
-//           token: "IEBL0001",
-//           apiId: "59",
-//           inApiParameters: [
-//             {
-//               label: "P_EMPLOYEE_ID",
-//               value: loggedUser
-//             }
-//           ]
-//         };
-
-//         const response = await fetch('https://ebazarapi.iffco.in/API', {
-//           method: 'POST',
-//           headers: {
-//             'Content-Type': 'application/json',
-//             'User-Agent': 'ReactNativeApp/1.0',
-//             'Accept': 'application/json',
-//           },
-//           body: JSON.stringify(postData),
-//         });
-
-//         const text = await response.text();
-//         let data;
-//         try {
-//           data = JSON.parse(text);
-//         } catch {
-//           throw new Error('Invalid JSON from server');
-//         }
-
-//         const output = data?.output?.[0];
-//         if (!output) throw new Error('Invalid server response');
-
-//          // console.log('RAW RESPONSE:', text);        
-//         const isRegistered = output.FACE_DATA_FLAG === "Y";
-
-//           setMasterLocation({
-//             latitude: parseFloat(output.LATITUDE),
-//             longitude: parseFloat(output.LONGITUDE),
-//             allowedRadius: parseFloat(output.DIST_MTRS) || 50,
-//             faceRegistered: isRegistered
-//           });
-
-//         } catch (err) {
-//         // console.error('Failed to fetch master location:', err);
-//           Alert.alert('Error', 'Unable to fetch office location');
-//         }
-//     };
 
 const fetchMasterLocation = async () => {
   try {
@@ -299,6 +248,8 @@ const fetchMasterLocation = async () => {
     const data = await response.json(); // JSON is valid from API
     const output = data?.output?.[0];
 
+    //console.log("Master Face Details", output);
+
     if (!output) {
       Alert.alert('Error', 'No office location found');
       return;
@@ -309,8 +260,8 @@ const fetchMasterLocation = async () => {
       longitude: parseFloat(output.LONGITUDE) || 0,
       allowedRadius: parseFloat(output.DIST_MTRS) || 50,
       faceRegistered: output.FACE_DATA_FLAG === "Y",
-      // faceToken: output.FACE_TOKEN || null,
-      // storeName: output.STORE_NAME,
+      faceToken: output.FACE_TOKEN || null,
+      storeName: output.STORE_NAME,
     });
 
   } catch (err) {
@@ -334,7 +285,7 @@ const fetchMasterLocation = async () => {
         apiId: "60", // registration API
         inApiParameters: [
         { label: "P_EMPLOYEE_ID", value: user },
-        { label: "P_FACE_TOKEN", value: newFaceToken ? newFaceToken : "JKHBSVBJJJHHJJJ" },
+        { label: "P_FACE_TOKEN", value: newFaceToken ? newFaceToken : "6a8c7e1c9f124af3b5c1b04d7aef9c8b" },
         { label: "P_TOTAL_CHUNKS", value: "1" },
         { label: "P_FILE_BLOB", value: "Jbase64PG" }         
         ]
@@ -361,9 +312,7 @@ const fetchMasterLocation = async () => {
         // ✅ SUCCESS CHECK
         if (out1 !== "Y") {
           throw new Error(message || "Face registration failed");
-        }
-
-              
+        }              
 
         // mark face as registered in state
         //setMasterLocation(prev => ({ ...prev, faceRegistered: true }));
@@ -375,8 +324,6 @@ const fetchMasterLocation = async () => {
         throw err;
       }
     };
-
-
 
     const getCurrentLocation = async () => {
         const { status } = await Location.requestForegroundPermissionsAsync();
@@ -413,10 +360,7 @@ const fetchMasterLocation = async () => {
               });
           return null;
         }
-
-          setLocation(currentLoc);
-
-
+        setLocation(currentLoc);
 
           // Calculate distance if master location is available
           if (masterLocation.latitude && masterLocation.longitude) {
@@ -462,11 +406,7 @@ const fetchMasterLocation = async () => {
   }, []);
 
 
-
   const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
-
-    // console.log("latitude 1 is", lat1);
-    // console.log("latitude 2 is", lat2);
 
     const R = 6371000;
     const toRad = v => (v * Math.PI) / 180;
@@ -515,143 +455,140 @@ const fetchMasterLocation = async () => {
 
   /* ===================== FACE ===================== */
 
-  // const detectFace = async (uri) => {
-  //   const base64 = await convertToBase64(uri);
-
-  //   const formData = new FormData();
-  //   formData.append('api_key', FACE_API.KEY);
-  //   formData.append('api_secret', FACE_API.SECRET);
-  //   formData.append('image_base64', base64);
-
-  //   const res = await fetch(FACE_API.DETECT_URL, {
-  //     method: 'POST',
-  //     body: formData,
-  //   });
-
-  //   const result = await res.json();
-  //   // console.log('Detected face API result:', result);
-  //   if (result.face_num === 0) {
-  //       //setResponseMessage('No faces detected.');
-  //       throw new Error("No face detected");
-  //     } else {
-  //       const faceData = result.faces.map(face => ({
-  //         face_token: face.face_token ?? "JKHBSVBJJJHHJJJ",
-  //         face_rectangle: face.face_rectangle,
-  //         attributes: face.attributes,
-  //         landmarks: face.landmark,
-  //       }));
-
-
-  //        const face = result.faces[0];
-  //          //setFaceDetected(face);
-
-  //       setFaceDetected(faceData);
-  //       setResponseMessage('Face detected successfully');
-
-  //       return face;
-  //     }
-  // };
-const detectCapturedImage = async (imageUri) => {
-  try {
-    if (!imageUri) {
-      setResponseMessage("Image URI missing");
-      setFaceDetected([]); // always keep array
-      return [];
-    }
-
-    const base64Image = await convertToBase64(imageUri);
-
-    if (!base64Image) {
-      setResponseMessage("Image conversion failed");
-      setFaceDetected([]);
-      return [];
-    }
-
-    const formData = new FormData();
-    formData.append('api_key', FACE_API.KEY);
-    formData.append('api_secret', FACE_API.SECRET);
-    formData.append('image_base64', base64Image);
-     
-
-    // Send the POST request to the API endpoint
-    const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
-      method: 'POST',
-      body: formData,
-    });
-
-    const responseText = await response.text(); // Get the raw response as text
-    const contentType = response.headers.get('Content-Type');
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    if (contentType && contentType.includes('application/json')) {
-      const result = JSON.parse(responseText); // Parse the JSON if content is JSON
-      //console.log('Upload face API result:', result);
-
-      if (result.face_num === 0) {
-        setResponseMessage('No faces detected.');
-      } else {
-        // Extract face data (tokens, rectangle, attributes, landmarks)
-        const faces = result.faces;
-        const faceData = faces.map((face) => ({
-          face_token: face.face_token,
-          face_rectangle: face.face_rectangle,
-          attributes: face.attributes,
-          landmarks: face.landmark,
-        }));
-
-        setFaceDetected(faceData);
-        setResponseMessage("Face detected successfully!");
-
-        return faceData;
+const convertImageToBase64 = async (imageUri) => {
+      try {
+        return await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+      } catch (error) {
+        //console.error("Error converting image to base64:", error);
+        return null;
       }
-    } else {
-      throw new Error('Response is not JSON format');
-    }      
+    };
 
-  } catch (error) {
-    console.log("Face detect error:", error);
-    setFaceDetected([]); // prevent UI crash
-    setResponseMessage(`Detection failed: ${error.message}`);
-    return [];
-  }
-};
+    const MockdetectCapturedImage = async (imageUri) => {
+      console.log("🧪 MOCK FACE DETECTION USED");
 
+      // simulate delay like real API
+      await new Promise(resolve => setTimeout(resolve, 1000));
 
+      const mockFaceDataNew = [{"face_num": 1, "faces": [{"attributes": [Object], "face_rectangle": [Object], "face_token": "6104746632b401e136f38e46c526d15c", "landmark": [Object]}], "image_id": "fxUAfgS9L663BVtHp1zncA==", "request_id": "1769756107,6c4e57a8-47e2-498c-b7b3-83f20b0814e9", "time_used": 106}]
 
-  const compareOrRegisterFace = async (detectedFace) => {
-    try {
-      /* ================= FETCH MASTER FACE FROM API ================= */
-
-      const masterFaceResponse = await fetch(
-        'https://ebazarapi.iffco.in/getMasterFace',
+      const mockFaceData = [
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            token: 'IEBL0001',
-            apiId: 'GET_MASTER_FACE',
-          }),
+          face_token: "6104746632b401e136f38e46c526d15c",
+          face_rectangle: {
+            top: 120,
+            left: 95,
+            width: 180,
+            height: 180,
+          },
+          attributes: {
+            gender: { value: "Male" },
+            age: { value: 28 },
+          },
+          landmarks: {
+            nose_tip: { x: 180, y: 210 },
+            mouth_left_corner: { x: 150, y: 260 },
+            mouth_right_corner: { x: 210, y: 260 },
+          },
+          image_id: "fxUAfgS9L663BVtHp1zncA==",
+          request_id: "1769756107,6c4e57a8-47e2-498c-b7b3-83f20b0814e9", 
+          time_used: 106
+            },
+      ];
+
+      setFaceDetected(mockFaceData);
+      setResponseMessage("✅ Mock face detected");
+      return mockFaceData;
+    };
+
+ const detectCapturedImage = async (imageUri) => {     
+        setResponseMessage(null);   
+      
+        const base64Image = await convertImageToBase64(imageUri);      
+        if (!base64Image) {
+          return;
         }
-      );
 
-      const masterFaceResult = await masterFaceResponse.json();
+        try {
+          const formData = new FormData();
+          formData.append("api_key", "RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_"); // Replace with your actual API key
+          formData.append("api_secret", "LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP"); // Replace with your actual API secret
+          formData.append("image_base64", base64Image);
+          // formData.append("return_landmark", "1");
+          // formData.append("return_attributes", "gender,age");
+      
+          // Send the POST request to the API endpoint
+          const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
+            method: 'POST',
+            body: formData,
+          });
+      
+          const responseText = await response.text(); // Get the raw response as text
+          const contentType = response.headers.get('Content-Type');
+      
+          if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+          }
+      
+          if (contentType && contentType.includes('application/json')) {
+            const result = JSON.parse(responseText); // Parse the JSON if content is JSON
+            //console.log('Upload face API result 2:', result);
+      
+            if (result.face_num === 0) {
+              setResponseMessage('No faces detected.');
+            } else {
+              // Extract face data (tokens, rectangle, attributes, landmarks)
+              const faces = result.faces;
+              const faceData = faces.map((face) => ({
+                face_token: face.face_token,
+                face_rectangle: face.face_rectangle,
+                attributes: face.attributes,
+                landmarks: face.landmark,
+              }));
+      
+              setFaceDetected(faceData);              
+              setResponseMessage('Face detected successfully!');
+              return result.faces;
 
-      if (!masterFaceResult?.face_token) {
-        throw new Error('Master face not registered');
-      }
+            }
+          } else {
+            throw new Error('Response is not JSON format');
+          }
+        } catch (error) {
+          setResponseMessage(`Request failed: ${error.message}`);
+          //console.error('Error:', error);
+        } 
+    };
 
-      const masterFaceToken = masterFaceResult.face_token;
+    const compareOrRegisterFace = async (detectedFace) => {
+      try {
+        console.log("🧪 FACE COMPARE START");
 
-      /* ================= COMPARE FACE ================= */
+        /* ================= MASTER TOKEN ================= */
 
-      const formData = new FormData();
+        if (!masterLocation?.faceToken) {
+          throw new Error('Master face not registered');
+        }
+
+        const masterFaceToken = masterLocation.faceToken;   // ✅ correct
+
+        /* ================= DETECTED TOKEN ================= */
+
+        if (!detectedFace || detectedFace.length === 0) {
+          throw new Error('No detected face');
+        }
+
+        const detectedToken = detectedFace[0].face_token;   // ✅ correct
+
+        /* ================= COMPARE API ================= */
+
+        const formData = new FormData();
         formData.append('api_key', FACE_API.KEY);
         formData.append('api_secret', FACE_API.SECRET);
         formData.append('face_token1', masterFaceToken);
-        formData.append('face_token2', detectedFace.face_token);
+        formData.append('face_token2', detectedToken);
 
         const res = await fetch(FACE_API.COMPARE_URL, {
           method: 'POST',
@@ -660,16 +597,16 @@ const detectCapturedImage = async (imageUri) => {
 
         const result = await res.json();
 
+        console.log("Face compare result:", result);
+
         if (!result?.confidence) {
           throw new Error('Face compare failed');
         }
 
-        /* ================= VALIDATION ================= */
+        /* ================= SCORE CHECK ================= */
 
         if (result.confidence < FACE_MATCH_SCORE) {
-          throw new Error(
-            `Face mismatch (score: ${result.confidence})`
-          );
+          throw new Error(`Face mismatch (score: ${result.confidence})`);
         }
 
         return {
@@ -678,79 +615,25 @@ const detectCapturedImage = async (imageUri) => {
         };
 
       } catch (error) {
-      //  console.error('Face verification error:', error);
         throw error;
       }
     };
-
-    // const compareFaces = async () => {
-    //     //setLoading(true);
-    //     setResponseMessage(null);
-    //     //console.log("faceData.face_token", faceData[0].face_token);
-    //     //console.log("faceDetectedData.face_token", faceDetectedData[0].face_token);
-      
-    //     try {
-    //       const formData = new FormData();
-    //       formData.append('api_key', 'RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_'); // Replace with your actual API key
-    //       formData.append('api_secret', 'LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP'); // Replace with your actual API secret
-    //       formData.append('face_token1', faceData[0].face_token); // The face token of the first face
-    //       formData.append('face_token2', faceDetectedData[0].face_token); // The face token of the second face
-      
-    //       // Send the POST request to the Face++ Face Compare API
-    //       const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/compare', {
-    //         method: 'POST',
-    //         body: formData,
-    //       });
-      
-    //       const responseText = await response.text(); // Get the raw response as text
-    //       const contentType = response.headers.get('Content-Type');
-      
-    //       if (!response.ok) {
-    //         throw new Error(`HTTP error! Status: ${response.status}`);
-    //       }
-      
-    //       if (contentType && contentType.includes('application/json')) {
-    //         const result = JSON.parse(responseText); // Parse the JSON if content is JSON
-    //         //console.log('Face comparison result:', result);
-      
-    //         // Check if the comparison is successful and output the similarity score
-    //         if (result.error_message) {
-    //           throw new Error(result.error_message);
-    //         }
-      
-    //         const similarityScore = result.confidence; // Similarity score between 0 and 100
-    //         if (similarityScore > 80) {
-    //           setResponseMessage('Faces are similar with a confidence of ' + similarityScore + '%');
-    //         } else {
-    //           setResponseMessage('Faces are not similar with a confidence of ' + similarityScore + '%');
-    //         }
-      
-    //       } else {
-    //         throw new Error('Response is not JSON format');
-    //       }
-    //     } catch (error) {
-    //       setResponseMessage(`Request failed: ${error.message}`);
-    //       //console.error('Error:', error);
-    //     } finally {
-    //       //setLoading(false);
-    //     }
-    //   };
 
 
   /* ===================== ATTENDANCE ===================== */
 
   const savePunchIn = async (punchType, currentLoc) => {
     try {
-      const distance = getDistanceInMeters(masterLocation.latitude, masterLocation.longitude, currentLoc.latitude, currentLoc.longitude);
+      // const distance = getDistanceInMeters(masterLocation.latitude, masterLocation.longitude, currentLoc.latitude, currentLoc.longitude);
 
-      // console.log("Master location latitude", masterLocation.latitude);
-      // console.log("Master location longitude", masterLocation.longitude);
-      // console.log("currentLoc location longitude", currentLoc.latitude);
-      // console.log("currentLoc location longitude", currentLoc.longitude);
+      // // console.log("Master location latitude", masterLocation.latitude);
+      // // console.log("Master location longitude", masterLocation.longitude);
+      // // console.log("currentLoc location longitude", currentLoc.latitude);
+      // // console.log("currentLoc location longitude", currentLoc.longitude);
 
-      if (distance > allowedRadius) {
-        throw new Error(`You are ${distance.toFixed(2)}m away from office. Punch not allowed.`);
-      }
+      // if (distance > allowedRadius) {
+      //   throw new Error(`You are ${distance.toFixed(2)}m away from office. Punch not allowed.`);
+      // }
 
 
       const user = await AsyncStorage.getItem('username');
@@ -872,7 +755,7 @@ const detectCapturedImage = async (imageUri) => {
 
 
 
-{/* 
+
       {Array.isArray(faceDetected) && faceDetected.length > 0 ? (
         faceDetected.map((face, index) => (
           <View key={index} style={{
@@ -888,7 +771,7 @@ const detectCapturedImage = async (imageUri) => {
         ))
       ) : (
         <Text>No face detected</Text>
-      )} */}
+      )}
 
 
       {/* {faceDetected && faceDetected.length > 0 && (

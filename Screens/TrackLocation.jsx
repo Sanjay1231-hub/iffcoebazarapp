@@ -240,15 +240,12 @@ const TrackLocation = () => {
         try {
           const formData = new FormData();
           formData.append('api_key', 'RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_'); // Replace with your actual API key
-          formData.append('api_secret', 'LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP'); // Replace with your actual API secret
-
-      
+          formData.append('api_secret', 'LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP'); // Replace with your actual API secret      
           // Append the base64 string directly to the FormData
-          formData.append('image_base64', base64Image);  // Key 'image_base64' as per Face++ documentation
-      
+          formData.append('image_base64', base64Image);  // Key 'image_base64' as per Face++ documentation      
           // Optionally, you can specify other parameters like return_landmark, return_attributes
-           formData.append('return_landmark', '1');
-           formData.append('return_attributes', 'gender,age');
+          formData.append('return_landmark', '1');
+          formData.append('return_attributes', 'gender,age');
       
           // Send the POST request to the API endpoint
           const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
@@ -265,7 +262,7 @@ const TrackLocation = () => {
       
           if (contentType && contentType.includes('application/json')) {
             const result = JSON.parse(responseText); // Parse the JSON if content is JSON
-            //console.log('Upload face API result:', result);
+            console.log('Upload face API result:', result);
       
             if (result.face_num === 0) {
               setResponseMessage('No faces detected.');
