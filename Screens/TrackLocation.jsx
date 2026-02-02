@@ -25,18 +25,14 @@ const TrackLocation = () => {
     const [locationsList, setLocationsList] = useState([]);
     const [isHovered, setIsHovered] = useState(false);
     const [isOutHovered, setOutIsHovered] = useState(false);
-    const [imageBase64, setImageBase64] = useState(null);
     const [isImgHovered, setIsImgHovered] = useState(false);
     const [imageUri, setImageUri] = useState(null); // State to hold image URI
-    const [resizedImageUri, setResizedImageUri] = useState(null); // State to hold image URI
     const [imageUrl, setImageUrl] = useState(null); // To store image URL (base64 string)
     const [isProcessing, setIsProcessing] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [loadingImg, setLoadingImg] = useState(true);
     const [responseMessage, setResponseMessage] = useState(null);
     const [faceData, setFaceData] = useState(null);
     const [faceDetectedData, setFaceDetectedData] = useState(null);
-    const [error, setError] = useState(null);
     const MAX_FILE_SIZE = 2 * 1024 * 1024; // MAX FILE SIZE is 2 MB    
     const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
 
