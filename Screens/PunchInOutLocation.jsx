@@ -1,25 +1,615 @@
-import React, { useEffect, useState } from 'react';
+// import React, { useEffect, useState } from 'react';
+// import {
+//   StyleSheet,
+//   Text,
+//   View,
+//   Pressable,
+//   Image,
+//   Alert,
+//   ActivityIndicator,
+//   ScrollView,
+// } from 'react-native';
+
+// import * as Location from 'expo-location';
+// import * as ImageManipulator from 'expo-image-manipulator';
+// import * as ImagePicker from 'expo-image-picker';
+// //import * as FileSystem from 'expo-file-system/legacy';
+// //import * as FileSystem from 'expo-file-system';
+
+// import AsyncStorage from '@react-native-async-storage/async-storage';
+// import AlertWithIcon from '../Component/AlertWithIcon';
+// import { Ionicons } from '@expo/vector-icons';
+
+
+// /* ===================== CONSTANTS ===================== */
+
+// const FACE_API = {
+//   KEY: 'RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_',
+//   SECRET: 'LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP',
+//   DETECT_URL: 'https://api-us.faceplusplus.com/facepp/v3/detect',
+//   COMPARE_URL: 'https://api-us.faceplusplus.com/facepp/v3/compare',
+// };
+
+// const FACE_MATCH_SCORE = 80;
+
+// /* ===================== COMPONENT ===================== */
+
+// export default function PunchInOutLocation() {
+//   /* ---------- STATE ---------- */
+//   const [username, setUsername] = useState('');
+//   const [currentTime, setCurrentTime] = useState(new Date());
+//   const [location, setLocation] = useState(null);
+//   const [allowedRadius, setAllowedRadius] = useState(50);
+//   const [distance, setDistance] = useState(0);
+//   const [isHovered, setIsHovered] = useState(false);
+//   const [isOutHovered, setOutIsHovered] = useState(false);
+//   const [imageUri, setImageUri] = useState(null);
+//   const [faceDetected, setFaceDetected] = useState(null);
+//   //const [faceDetected, setFaceDetected] = useState([]); // MUST be empty array
+//   const [responseMessage, setResponseMessage] = useState('');
+//   const [loading, setLoading] = useState(false);
+//   const [status, setStatus] = useState('');
+//   const [masterLocation, setMasterLocation] = useState([]);
+
+
+
+//   const [alert, setAlert] = useState({
+//     visible: false,
+//     title: '',
+//     message: '',
+//     type: '',
+//   });
+
+//   /* ---------- INIT ---------- */
+//   useEffect(() => {
+//     loadUser();
+//   }, []);
+
+//   useEffect(() => {
+//     const init = async () => {
+//       const storedTime = await AsyncStorage.getItem('serverTime');
+//       if (storedTime) {
+//         const serverDate = new Date(storedTime);
+//         setCurrentTime(serverDate);
+//       }
+//     };
+//     init();
+
+//     const timer = setInterval(() => {
+//       setCurrentTime(prev => new Date(prev.getTime() + 1000));
+//     }, 1000);
+
+//     return () => clearInterval(timer);
+//   }, []);
+
+//   const formatDate = (date) => {
+//     if (!date) return '';
+//     // Example: Jan 23, 2026
+//     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+//   };
+
+
+//   const loadUser = async () => {
+//     const user = await AsyncStorage.getItem('empname');
+//     setUsername(user || 'User');
+//   };
+
+//   const formatTime12Hour = (date) => {
+//     if (!date) return '';
+//     return date.toLocaleTimeString('en-US', { hour12: true });
+//   };
+
+//   /* ===================== MAIN FLOW ===================== */
+
+
+
+//   const handlePunch = async (type) => {
+//     try {
+//       setLoading(true);
+//       setStatus('📍 Fetching location...');
+
+//       const loc = await getAccurateLocation();
+//       //if (!loc) return;
+//       if (!loc) throw new Error("Location not available");
+//       //console.log("Get Accurate Location Is", loc);
+
+//       const livedistance = getDistanceInMeters(
+//         masterLocation.latitude,
+//         masterLocation.longitude,
+//         loc.latitude,
+//         loc.longitude
+//       );
+
+//       if (livedistance > allowedRadius) {
+//         setAlert({
+//           visible: true,
+//           title: 'Outside Office Area',
+//           message: `You are ${livedistance.toFixed(2)} meters away. Punch not allowed.`,
+//           type: 'warning',
+//         });
+//         return;
+//       }
+
+//       // ✅ Continue punch flow
+//       setStatus('📷 Capturing image...');
+//       const uri = await captureImage();
+//       if (!uri) return;
+//       setImageUri(uri);
+
+//       setStatus('👤 Detecting face...');
+
+//       const detectedFace = await detectCapturedImage(uri);
+//       const detectedToken  = await detectCapturedImage(uri);  
+
+//       setStatus('Comparing face...');     
+      
+//       // 🔵 FACE COMPARE
+//       setStatus('🧠 Verifying face...');
+//       await compareOrRegisterFace(detectedToken);
+//       //await compareOrRegisterFace(detectedFace);
+
+//       setStatus('💾 Saving attendance...');
+
+//       await savePunchIn(type, loc);
+
+//       setAlert({
+//         visible: true,
+//         title: 'Success',
+//         message: `Punch ${type === 'IN' ? 'In' : 'Out'} completed successfully!`,
+//         type: 'success',
+//       });
+
+//       setStatus('✅ Completed');    
+//       setStatus('');
+//       setFaceDetected([]);
+//       setImageUri(null);
+
+//     } catch (err) {
+//       setAlert({ visible: true, title: 'Error', message: err.message, type: 'error' });
+//       setStatus('');
+//     } finally {
+//       setLoading(false);
+//     }
+
+   
+    
+//   };
+
+
+//   /* ===================== LOCATION ===================== */
+
+//   const getAccurateLocation = async (retries = 3) => {
+//     for (let i = 0; i < retries; i++) {
+//       const loc = await getCurrentLocation();
+//       if (loc) return loc;
+//       await new Promise(r => setTimeout(r, 2000));
+//     }
+
+//     setAlert({
+//       visible: true,
+//       title: 'Location Error',
+//       message: 'Unable to get accurate GPS. Please enable GPS and try again.',
+//       type: 'error',
+//     });
+//     return null;
+//   };
+
+
+  // const fetchMasterLocation = async () => {
+  //   try {
+  //     const loggedUser = await AsyncStorage.getItem('username');
+
+  //     if (!loggedUser) {
+  //       Alert.alert('Error', 'Username not found in storage');
+  //       return;
+  //     }
+
+  //     const postData = {
+  //       token: "IEBL0001",
+  //       apiId: "59",
+  //       inApiParameters: [
+  //         { label: "P_EMPLOYEE_ID", value: loggedUser }
+  //       ]
+  //     };
+
+  //     const response = await fetch('https://ebazarapi.iffco.in/API', {
+  //       method: 'POST',
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //         'User-Agent': 'ReactNativeApp/1.0',
+  //         'Accept': 'application/json',
+  //       },
+  //       body: JSON.stringify(postData),
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error(`Server error: ${response.status}`);
+  //     }
+
+  //     const data = await response.json(); // JSON is valid from API
+  //     const output = data?.output?.[0];
+
+  //     //console.log("Master Face Details", output);
+
+  //     if (!output) {
+  //       Alert.alert('Error', 'No office location found');
+  //       return;
+  //     }
+
+  //     setMasterLocation({
+  //       latitude: parseFloat(output.LATITUDE) || 0,
+  //       longitude: parseFloat(output.LONGITUDE) || 0,
+  //       allowedRadius: parseFloat(output.DIST_MTRS) || 50,
+  //       faceRegistered: output.FACE_DATA_FLAG === "Y",
+  //       faceToken: output.FACE_TOKEN || null,
+  //       storeName: output.STORE_NAME,
+  //     });
+
+  //   } catch (err) {
+  //     console.log('Error fetching master location:', err);
+  //     Alert.alert('Error', 'Unable to fetch office location');
+  //   }
+  // };
+
+  // const getCurrentLocation = async () => {
+  //   const { status } = await Location.requestForegroundPermissionsAsync();
+  //   if (status !== 'granted') {
+  //     Alert.alert('Permission Required', 'Location access required');
+  //     return null;
+  //   }
+
+  //   const location = await Location.getCurrentPositionAsync({
+  //     accuracy: Location.Accuracy.BestForNavigation, // 🔥 highest
+  //     timeInterval: 1000,
+  //     distanceInterval: 0,
+  //   });
+
+  //   const currentLoc = {
+  //     latitude: location.coords.latitude,
+  //     longitude: location.coords.longitude,
+  //     mocked: location.mocked,
+  //   };
+
+  //   // const currentLoc = {
+  //   //   latitude: 28.526936,
+  //   //   longitude: 77.219565,
+  //   //   mocked: location.mocked,
+  //   // };
+
+  //   // 🔒 Fake GPS detection (Android only)
+  //   if (location.mocked) {
+  //     setAlert({
+  //       visible: true,
+  //       title: 'Fake GPS Detected',
+  //       message: 'Please disable mock location and try again.',
+  //       type: 'warning',
+  //     });
+  //     return null;
+  //   }
+  //   setLocation(currentLoc);
+
+  //   // Calculate distance if master location is available
+  //   if (masterLocation.latitude && masterLocation.longitude) {
+  //     const dist = getDistanceInMeters(
+  //       masterLocation.latitude,
+  //       masterLocation.longitude,
+  //       currentLoc.latitude,
+  //       currentLoc.longitude
+  //     );
+  //     // console.log("Get distance is", dist);
+  //     setDistance(dist);
+  //   }
+  //   setAllowedRadius(masterLocation.allowedRadius);
+
+  //   const { latitude, longitude, accuracy } = location.coords;
+
+  //   //console.log('GPS accuracy:', accuracy);
+
+  //   // ❌ Reject poor GPS
+  //   if (accuracy > 50) {
+  //     setAlert({
+  //       visible: true,
+  //       title: 'Low GPS Accuracy',
+  //       message: `Location accuracy is ${Math.round(accuracy)}m. Please move outdoors.`,
+  //       type: 'warning',
+  //     });
+  //     return null;
+  //   }
+
+  //   return {
+  //     latitude,
+  //     longitude,
+  //     accuracy,
+  //   };
+  // };
+
+  // useEffect(() => {
+  //   const init = async () => {
+  //     await fetchMasterLocation(); // fetch office location first
+  //     await getAccurateLocation();  // then get user location
+  //   };
+  //   init();
+  // }, []);
+
+
+  // const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
+
+  //   const R = 6371000;
+  //   const toRad = v => (v * Math.PI) / 180;
+
+  //   const dLat = toRad(lat2 - lat1);
+  //   const dLon = toRad(lon2 - lon1);
+
+  //   const a =
+  //     Math.sin(dLat / 2) ** 2 +
+  //     Math.cos(toRad(lat1)) *
+  //     Math.cos(toRad(lat2)) *
+  //     Math.sin(dLon / 2) ** 2;
+
+  //   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // };
+
+
+
+//   /* ===================== IMAGE ===================== */
+
+//   const processImage = async (uri, isFrontCamera = true) => {
+//     const result = await ImageManipulator.manipulateAsync(
+//       uri,
+//       [
+//         { resize: { width: 600 } },
+//         { rotate: 0 },
+//         ...(isFrontCamera
+//           ? [{ flip: ImageManipulator.FlipType.Horizontal }]
+//           : []),
+//       ],
+//       {
+//         compress: 0.6,
+//         format: ImageManipulator.SaveFormat.JPEG,
+//       }
+//     );
+
+//     return result.uri;
+//   };
+
+//   const captureImage = async () => {
+//     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+//     if (!granted) return null;
+
+//     const result = await ImagePicker.launchCameraAsync({
+//       quality: 1,
+//       base64: false,
+//       exif: false,
+//     });
+
+//     if (result.canceled) return null;
+
+//     const fixedUri = await processImage(result.assets[0].uri, true);
+//     return fixedUri;
+//   };
+
+
+//   /* ===================== FACE ===================== */
+
+//     const getImageSizeUnder2MB = async (uri) => {
+//       if (!uri) return false;
+
+//       try {
+//         const info = await FileSystem.getInfoAsync(uri, { size: true });
+        
+
+//         if (!info.exists || typeof info.size !== 'number') {
+//           return false;
+//         }
+
+//         const sizeInMB = info.size / (1024 * 1024);
+//         return sizeInMB < 2;
+//       } catch {
+//         return false;
+//       }
+//     };
+
+//         const convertImageToBase64 = async (imageUri) => {
+//           try {
+//             return await FileSystem.readAsStringAsync(imageUri, {
+//               encoding: FileSystem.EncodingType.Base64,
+//             });
+//           } catch (error) {
+//             //console.error("Error converting image to base64:", error);
+//             return null;
+//           }
+//         };
+
+
+//           const detectCapturedImage = async (uri) => {
+//     try {
+//       let uploadUri = uri.startsWith('file://') ? uri : 'file://' + uri;
+//       const formData = new FormData();
+//       formData.append('api_key', FACE_API.KEY);
+//       formData.append('api_secret', FACE_API.SECRET);
+//       formData.append('image_file', { uri: uploadUri, name: 'face.jpg', type: 'image/jpeg' });
+//       formData.append('return_landmark', '1');
+//       formData.append('return_attributes', 'gender,age,quality');
+
+//       const res = await fetch(FACE_API.DETECT_URL, { method: 'POST', headers: { 'Content-Type': 'multipart/form-data' }, body: formData });
+//       const text = await res.text();
+//       const result = JSON.parse(text);
+
+//       if (!result.faces || result.faces.length === 0) throw new Error('No face detected');
+
+//       setFaceDetected(result.faces);
+//       return result.faces[0].face_token;
+
+//     } catch (err) {
+//       setResponseMessage(err.message);
+//       throw err;
+//     }
+//   };
+
+//   // const detectCapturedImage = async (imageUri) => {
+//   //     setResponseMessage(null);
+//   //       //console.log("detected Image URI:", imageUri);
+
+//   //       // const isValidSize = await getImageSizeUnder2MB(imageUri);
+        
+//   //       // if (!isValidSize) {
+//   //       //   //console.log("Image too large. Please choose a smaller file.");
+//   //       //   return;
+//   //       // }
+      
+//   //       //console.log("Image is less than 2MB, proceeding...");
+      
+//   //       const base64Image = await convertImageToBase64(imageUri);
+      
+//   //       if (!base64Image) {
+//   //         return;
+//   //       }
+      
+//   //       try {
+//   //         const formData = new FormData();
+//   //         formData.append("api_key", "RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_"); // Replace with your actual API key
+//   //         formData.append("api_secret", "LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP"); // Replace with your actual API secret
+//   //         formData.append("image_base64", base64Image);
+//   //         formData.append("return_landmark", "1");
+//   //         formData.append("return_attributes", "gender,age");
+      
+//   //         // Send the POST request to the API endpoint
+//   //         const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
+//   //           method: 'POST',
+//   //           body: formData,
+//   //         });
+      
+//   //         const responseText = await response.text(); // Get the raw response as text
+//   //         const contentType = response.headers.get('Content-Type');
+      
+//   //         if (!response.ok) {
+//   //           throw new Error(`HTTP error! Status: ${response.status}`);
+//   //         }
+      
+//   //         if (contentType && contentType.includes('application/json')) {
+//   //           const result = JSON.parse(responseText); // Parse the JSON if content is JSON
+//   //           //console.log('Upload face API result 2:', result);
+      
+//   //           if (result.face_num === 0) {
+//   //             setResponseMessage('No faces detected......');
+//   //           } else {
+//   //             // Extract face data (tokens, rectangle, attributes, landmarks)
+//   //             const faces = result.faces;
+//   //             const faceData = faces.map((face) => ({
+//   //               face_token: face.face_token,
+//   //               face_rectangle: face.face_rectangle,
+//   //               attributes: face.attributes,
+//   //               landmarks: face.landmark,
+//   //             }));
+      
+//   //             setFaceDetected(faceData);              
+//   //             setResponseMessage('Second Faces detected successfully!');
+//   //             //await compareFaces();
+//   //              return result.faces[0].face_token;
+//   //           }
+//   //         } else {
+//   //           throw new Error('Response is not JSON format');
+//   //         }
+//   //       } catch (error) {
+//   //         setResponseMessage(`Request failed: ${error.message}`);
+//   //         //console.error('Error:', error);
+//   //       } finally {
+//   //         //setLoading(false);
+//   //       }
+//   // };
+
+//   const compareOrRegisterFace = async (detectedFace) => {
+//     try {
+//       console.log("🧪 FACE COMPARE START");
+
+//       /* ================= MASTER TOKEN ================= */
+
+//       if (!masterLocation?.faceToken) {
+//         throw new Error('Master face not registered');
+//       }
+
+//       const masterFaceToken = masterLocation.faceToken;   // ✅ correct
+
+//       /* ================= DETECTED TOKEN ================= */
+
+//       if (!detectedFace || detectedFace.length === 0) {
+//         throw new Error('No detected face');
+//       }
+
+//       const detectedToken = detectedFace[0].face_token;   // ✅ correct
+
+//       /* ================= COMPARE API ================= */
+
+//       const formData = new FormData();
+//       formData.append('api_key', FACE_API.KEY);
+//       formData.append('api_secret', FACE_API.SECRET);
+//       formData.append('face_token1', masterFaceToken);
+//       formData.append('face_token2', detectedToken);
+
+//       const res = await fetch(FACE_API.COMPARE_URL, {
+//         method: 'POST',
+//         body: formData,
+//       });
+
+//       const result = await res.json();
+
+//       console.log("Face compare result:", result);
+
+//       if (!result?.confidence) {
+//         throw new Error('Face compare failed');
+//       }
+
+//       /* ================= SCORE CHECK ================= */
+
+//       if (result.confidence < FACE_MATCH_SCORE) {
+//         throw new Error(`Face mismatch (score: ${result.confidence})`);
+//       }
+
+//       return {
+//         matched: true,
+//         confidence: result.confidence,
+//       };
+
+//     } catch (error) {
+//       throw error;
+//     }
+//   };
+
+//   /* ===================== ATTENDANCE ===================== */
+
+
+
+//   const resetPunchState = () => {
+//     setImageUri(null);
+//     setStatus('');
+//     setResponseMessage('');
+//     setLoading(false);
+//     // DO NOT reset location — it’s captured at page load
+//   };
+
+
+//   /* ===================== UI ===================== */
+
+
+import React, { useState, useEffect } from 'react';
 import {
-  StyleSheet,
-  Text,
   View,
+  Text,
+  StyleSheet,
+  ScrollView,
   Pressable,
   Image,
-  Alert,
   ActivityIndicator,
-  ScrollView,  
+  Alert
 } from 'react-native';
-
-import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as Location from 'expo-location';
+//import * as FileSystem from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import AlertWithIcon from '../Component/AlertWithIcon';
 import { Ionicons } from '@expo/vector-icons';
-
-
-/* ===================== CONSTANTS ===================== */
+import AlertWithIcon from '../Component/AlertWithIcon';
 
 const FACE_API = {
   KEY: 'RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_',
@@ -30,494 +620,185 @@ const FACE_API = {
 
 const FACE_MATCH_SCORE = 80;
 
-/* ===================== COMPONENT ===================== */
-
 export default function PunchInOutLocation() {
-  /* ---------- STATE ---------- */
   const [username, setUsername] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [location, setLocation] = useState(null);
-  const [allowedRadius, setAllowedRadius] = useState(50);
   const [distance, setDistance] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isOutHovered, setOutIsHovered] = useState(false);
+  const [allowedRadius, setAllowedRadius] = useState(50);
+  const [masterLocation, setMasterLocation] = useState({});
   const [imageUri, setImageUri] = useState(null);
-  //const [faceDetected, setFaceDetected] = useState(null);
-  const [faceDetected, setFaceDetected] = useState([]); // MUST be empty array
-  const [responseMessage, setResponseMessage] = useState(null);
+  const [faceDetected, setFaceDetected] = useState([]);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
-  const [masterLocation, setMasterLocation] = useState([]);
+  const [responseMessage, setResponseMessage] = useState('');
+  const [alert, setAlert] = useState({ visible: false, title: '', message: '', type: '' });
 
-  // // Your Master Location State
-  // const [masterLocation, setMasterLocation] = useState({
-  //   latitude: 28.526936, // Sample Master Lat
-  //   longitude: 77.219565, // Sample Master Lon
-  //   allowedRadius: 50,
-  //   faceRegistered: true
-  // });
-
-  // const [loc, setLoc] = useState({
-  //   latitude: 28.526936, // Sample Master Lat
-  //   longitude: 77.219565, // Sample Master Lon
-  //   //allowedRadius: 13,
-  //   //faceRegistered: true
-  // });
-
-
-  const [alert, setAlert] = useState({
-    visible: false,
-    title: '',
-    message: '',
-    type: '',
-  });
-
-  /* ---------- INIT ---------- */
+  /* ==================== INIT ==================== */
   useEffect(() => {
     loadUser();
-  }, []);
-
- useEffect(() => {
-    const init = async () => {
-      const storedTime = await AsyncStorage.getItem('serverTime');
-      if (storedTime) {
-        const serverDate = new Date(storedTime);
-        setCurrentTime(serverDate);
-      }
-    };
-    init();
-
-    const timer = setInterval(() => {
-      setCurrentTime(prev => new Date(prev.getTime() + 1000));
-    }, 1000);
-
+    fetchMasterLocation();
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const formatDate = (date) => {
-    if (!date) return '';
-    // Example: Jan 23, 2026
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-
 
   const loadUser = async () => {
     const user = await AsyncStorage.getItem('empname');
     setUsername(user || 'User');
-  };  
-
-  const formatTime12Hour = (date) => {
-    if (!date) return '';
-    return date.toLocaleTimeString('en-US', { hour12: true });
   };
 
-   /* ===================== MAIN FLOW ===================== */
-
-  const handlePunch = async (type) => {
-    try {
-      setLoading(true);
-      setStatus('📍 Fetching location...');     
-
-      const loc = await getAccurateLocation();
-      //if (!loc) return;
-      if (!loc) throw new Error("Location not available");
-       //console.log("Get Accurate Location Is", loc);
-     
-      const livedistance = getDistanceInMeters(
-        masterLocation.latitude,
-        masterLocation.longitude,
-        loc.latitude,
-        loc.longitude
-      );
-
-       //console.log("allowed radius is ", allowedRadius);
-       //console.log("live distance  is ", livedistance);
-
-      // 🚫 BLOCK if outside radius
-     
-      if (livedistance > allowedRadius) {     
-
-        setAlert({
-            visible: true,
-            title: 'Outside Office Area',
-            message: `You are ${livedistance.toFixed(2)} meters away. Punch not allowed.`,
-            type: 'warning',
-          });
-        return;
-      }
-
-       // ✅ Continue punch flow
-      setStatus('📷 Capturing image...');
-      const uri = await captureImage();
-      if (!uri) return;
-      setImageUri(uri); 
-
-      setStatus('👤 Detecting face...');
-      //const detectedFace = await detectFace(uri);
-      const detectedFace = await detectCapturedImage(uri);
-      //const newFaceToken = faceData.face_token;
-      if (!detectedFace || detectedFace.length == 0) {
-        throw new Error("Face token not received");
-      }
-      const newFaceToken = detectedFace[0].face_token;      
-
-      console.log("detected face token", detectedFace[0].face_token);
-      console.log("masterLocation.faceRegistered", masterLocation.faceRegistered);
-
-      if (!masterLocation.faceRegistered) {
-      // 🟢 FIRST TIME FACE SAVE
-     // await FirstregisterFace(newFaceToken, imageUri);
-    } else {
-      // 🔵 FACE COMPARE
-      setStatus('🧠 Verifying face...');
-        await compareOrRegisterFace(detectedFace);     
-
-         setStatus('💾 Saving attendance...');
-
-      await savePunchIn(type, loc);
-
-      setAlert({
-            visible: true,
-            title: 'Success',
-            message: `Punch ${type === 'IN' ? 'In' : 'Out'} completed successfully!`,
-            type: 'success',
-          });
-          
-      setStatus('✅ Completed');
-    } 
-
-    } catch (err) {
-      Alert.alert('Error', err.message);
-      setStatus(err.message);
-    } finally {
-      setLoading(false);
-    }
+  /* ==================== LOCATION ==================== */
+  const getCurrentLocation = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') return null;
+    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation });
+    setLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+    return loc.coords;
   };
-
-
-  /* ===================== LOCATION ===================== */
-
-  const getAccurateLocation = async (retries = 3) => {
-  for (let i = 0; i < retries; i++) {
-    const loc = await getCurrentLocation();
-    if (loc) return loc;
-    await new Promise(r => setTimeout(r, 2000));
-  }
-
-   setAlert({
-            visible: true,
-            title: 'Location Error',
-            message: 'Unable to get accurate GPS. Please enable GPS and try again.',
-            type: 'error',
-          });
-  return null;
-};
-
-
-const fetchMasterLocation = async () => {
-  try {
-    const loggedUser = await AsyncStorage.getItem('username');
-
-    if (!loggedUser) {
-      Alert.alert('Error', 'Username not found in storage');
-      return;
-    }
-
-    const postData = {
-      token: "IEBL0001",
-      apiId: "59",
-      inApiParameters: [
-        { label: "P_EMPLOYEE_ID", value: loggedUser }
-      ]
-    };
-
-    const response = await fetch('https://ebazarapi.iffco.in/API', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'ReactNativeApp/1.0',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(postData),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Server error: ${response.status}`);
-    }
-
-    const data = await response.json(); // JSON is valid from API
-    const output = data?.output?.[0];
-
-    //console.log("Master Face Details", output);
-
-    if (!output) {
-      Alert.alert('Error', 'No office location found');
-      return;
-    }
-
-    setMasterLocation({
-      latitude: parseFloat(output.LATITUDE) || 0,
-      longitude: parseFloat(output.LONGITUDE) || 0,
-      allowedRadius: parseFloat(output.DIST_MTRS) || 50,
-      faceRegistered: output.FACE_DATA_FLAG === "Y",
-      faceToken: output.FACE_TOKEN || null,
-      storeName: output.STORE_NAME,
-    });
-
-  } catch (err) {
-    console.log('Error fetching master location:', err);
-    Alert.alert('Error', 'Unable to fetch office location');
-  }
-};
-  
-
-
-
-    const FirstregisterFace = async (newFaceToken, imageUri) => {
-      try {
-
-         // console.log("First Time Registration");    
-        const base64Image = await convertToBase64(imageUri);
-        const user = await AsyncStorage.getItem("username");
-
-        const payload = {
-        token: "IEBL0001",
-        apiId: "60", // registration API
-        inApiParameters: [
-        { label: "P_EMPLOYEE_ID", value: user },
-        { label: "P_FACE_TOKEN", value: newFaceToken ? newFaceToken : "6a8c7e1c9f124af3b5c1b04d7aef9c8b" },
-        { label: "P_TOTAL_CHUNKS", value: "1" },
-        { label: "P_FILE_BLOB", value: "Jbase64PG" }         
-        ]
-      };
-
-
-        const response = await fetch("https://ebazarapi.iffco.in/API", {
-        method: "POST",
-        headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'ReactNativeApp/1.0',
-        'Accept': 'application/json',
-        },
-        body: JSON.stringify(payload)
-        });
-
-        const result = await response.json();
-
-        const out1 = result?.output?.OUT_PARAM_1?.toString().trim();
-        const message = result?.output?.OUT_PARAM_2 || "";
-
-       // console.log("Face Save API:", result);
-
-        // ✅ SUCCESS CHECK
-        if (out1 !== "Y") {
-          throw new Error(message || "Face registration failed");
-        }              
-
-        // mark face as registered in state
-        //setMasterLocation(prev => ({ ...prev, faceRegistered: true }));
-
-        return true;
-
-      } catch (err) {
-       // console.log("Face Save Error:", err);
-        throw err;
-      }
-    };
-
-    const getCurrentLocation = async () => {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert('Permission Required', 'Location access required');
-          return null;
-        }
-
-        const location = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.BestForNavigation, // 🔥 highest
-          timeInterval: 1000,
-          distanceInterval: 0,
-        });
-
-        const currentLoc = {
-            latitude: location.coords.latitude,
-            longitude: location.coords.longitude,
-            mocked: location.mocked,
-          };
-
-          // const currentLoc = {
-          //   latitude: 28.526936,
-          //   longitude: 77.219565,
-          //   mocked: location.mocked,
-          // };
-
-        // 🔒 Fake GPS detection (Android only)
-        if (location.mocked) {   
-          setAlert({
-                visible: true,
-                title: 'Fake GPS Detected',
-                message: 'Please disable mock location and try again.',
-                type: 'warning',
-              });
-          return null;
-        }
-        setLocation(currentLoc);
-
-          // Calculate distance if master location is available
-          if (masterLocation.latitude && masterLocation.longitude) {
-            const dist = getDistanceInMeters(
-              masterLocation.latitude,
-              masterLocation.longitude,
-              currentLoc.latitude,
-              currentLoc.longitude
-            );
-            // console.log("Get distance is", dist);
-            setDistance(dist);
-          }
-          setAllowedRadius(masterLocation.allowedRadius);
-
-        const { latitude, longitude, accuracy } = location.coords;
-
-        //console.log('GPS accuracy:', accuracy);
-
-        // ❌ Reject poor GPS
-        if (accuracy > 50) {          
-          setAlert({
-                visible: true,
-                title: 'Low GPS Accuracy',
-                message: `Location accuracy is ${Math.round(accuracy)}m. Please move outdoors.`,
-                type: 'warning',
-              });
-          return null;
-        }
-
-        return {
-          latitude,
-          longitude,
-          accuracy,
-        };
-      };
-
-  useEffect(() => {
-    const init = async () => {
-      await fetchMasterLocation(); // fetch office location first
-      await getAccurateLocation();  // then get user location
-    };
-    init();
-  }, []);
-
 
   const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
-
     const R = 6371000;
-    const toRad = v => (v * Math.PI) / 180;
-
+    const toRad = (v) => (v * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
-
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) ** 2;
-
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
 
+  const fetchMasterLocation = async () => {
+    try {
+      const loggedUser = await AsyncStorage.getItem('username');
+      if (!loggedUser) throw new Error('Username not found');
 
+      const postData = {
+        token: 'IEBL0001',
+        apiId: '59',
+        inApiParameters: [{ label: 'P_EMPLOYEE_ID', value: loggedUser }]
+      };
 
-  /* ===================== IMAGE ===================== */
+      const res = await fetch('https://ebazarapi.iffco.in/API', {
+        method: 'POST',
+         headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'ReactNativeApp/1.0',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(postData)
+      });
+
+      const data = await res.json();
+      const output = data?.output?.[0];
+
+      if (!output) throw new Error('No office location found');
+
+      setMasterLocation({
+        latitude: parseFloat(output.LATITUDE),
+        longitude: parseFloat(output.LONGITUDE),
+        allowedRadius: parseFloat(output.DIST_MTRS) || 50,
+        faceRegistered: output.FACE_DATA_FLAG === 'Y',
+        faceToken: output.FACE_TOKEN || null,
+        storeName: output.STORE_NAME
+      });
+
+    } catch (err) {
+      Alert.alert('Error', err.message);
+    }
+  };
+
+  /* ==================== IMAGE ==================== */
+  const processImage = async (uri, isFrontCamera = true) => {
+    if (!uri) return null;
+
+    const result = await ImageManipulator.manipulateAsync(
+      uri,
+      [
+        { resize: { width: 1200 } },
+        ...(isFrontCamera ? [{ flip: ImageManipulator.FlipType.Horizontal }] : [])
+      ],
+      {
+        compress: 0.8,
+        format: ImageManipulator.SaveFormat.JPEG,
+      }
+    );
+
+    return result.uri;
+  };
 
   const captureImage = async () => {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) {
-      setAlert({
-        visible: true,
-        title: 'Permission Required',
-        message: 'Camera access is required',
-        type: 'warning',
-      });
-      return null;
-    }
+    if (!granted) return null;
 
-    const result = await ImagePicker.launchCameraAsync({
-      quality: 0.6,
-    });
-
+    const result = await ImagePicker.launchCameraAsync({ quality: 1, base64: false });
     if (result.canceled) return null;
-    return result.assets[0].uri;
+
+    const fixedUri = await processImage(result.assets[0].uri);
+    setImageUri(fixedUri);
+    return fixedUri;
   };
 
-  const convertToBase64 = async (uri) => {
-    return await FileSystem.readAsStringAsync(uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-  };
+   const handleImagePicker = async () => {
+        try {
+          // 1️⃣ Request camera permission
+          const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+          if (!granted) {
+            setAlert({
+              visible: true,
+              title: 'Permission Required',
+              message: 'Camera access is required to capture image',
+              type: 'warning',
+            });
+            return;
+          }
+  
+          // 2️⃣ Launch camera
+          const result = await ImagePicker.launchCameraAsync({
+            //allowsEditing: true,
+            quality: 0.6,     // reduces file size
+            base64: false,    // base64 only if really required
+          });
+  
+          if (result.canceled || !result.assets?.length) {
+            return;
+          }
+  
+          const imageUri = result.assets[0].uri;
+  
+          // 3️⃣ Save & process image
+          setImageUri(imageUri);
 
-  /* ===================== FACE ===================== */
+          return imageUri;
+  
+        } catch (error) {
+          Alert.alert('Camera Error', 'Unable to capture image');
+        }
+      };
 
-const convertImageToBase64 = async (imageUri) => {
-      try {
-        return await FileSystem.readAsStringAsync(imageUri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-      } catch (error) {
-        //console.error("Error converting image to base64:", error);
-        return null;
-      }
-    };
+  /* ==================== FACE DETECTION ==================== */
 
-    const MockdetectCapturedImage = async (imageUri) => {
-      console.log("🧪 MOCK FACE DETECTION USED");
-
-      // simulate delay like real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      const mockFaceDataNew = [{"face_num": 1, "faces": [{"attributes": [Object], "face_rectangle": [Object], "face_token": "6104746632b401e136f38e46c526d15c", "landmark": [Object]}], "image_id": "fxUAfgS9L663BVtHp1zncA==", "request_id": "1769756107,6c4e57a8-47e2-498c-b7b3-83f20b0814e9", "time_used": 106}]
-
-      const mockFaceData = [
-        {
-          face_token: "6104746632b401e136f38e46c526d15c",
-          face_rectangle: {
-            top: 120,
-            left: 95,
-            width: 180,
-            height: 180,
-          },
-          attributes: {
-            gender: { value: "Male" },
-            age: { value: 28 },
-          },
-          landmarks: {
-            nose_tip: { x: 180, y: 210 },
-            mouth_left_corner: { x: 150, y: 260 },
-            mouth_right_corner: { x: 210, y: 260 },
-          },
-          image_id: "fxUAfgS9L663BVtHp1zncA==",
-          request_id: "1769756107,6c4e57a8-47e2-498c-b7b3-83f20b0814e9", 
-          time_used: 106
-            },
-      ];
-
-      setFaceDetected(mockFaceData);
-      setResponseMessage("✅ Mock face detected");
-      return mockFaceData;
-    };
-
- const detectCapturedImage = async (imageUri) => {     
-        setResponseMessage(null);   
-      
+  const convertImageToBase64 = async (imageUri) => {
+        try {
+          return await FileSystem.readAsStringAsync(imageUri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        } catch (error) {
+          //console.error("Error converting image to base64:", error);
+          return null;
+        }
+      };
+  const detectFace = async (imageUri) => {
+    //setLoading(true);
+        setResponseMessage(null); 
         const base64Image = await convertImageToBase64(imageUri);      
         if (!base64Image) {
           return;
-        }
-
+        }      
         try {
           const formData = new FormData();
           formData.append("api_key", "RFP1fxZYMmNlSirYrqjQa8Sq8qL467j_"); // Replace with your actual API key
           formData.append("api_secret", "LALROJ5OHZZ06NmO5qUfLpZESlDy7kYP"); // Replace with your actual API secret
           formData.append("image_base64", base64Image);
-          // formData.append("return_landmark", "1");
-          // formData.append("return_attributes", "gender,age");
+          formData.append("return_landmark", "1");
+          formData.append("return_attributes", "gender,age");
       
           // Send the POST request to the API endpoint
           const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
@@ -548,10 +829,8 @@ const convertImageToBase64 = async (imageUri) => {
                 landmarks: face.landmark,
               }));
       
-              setFaceDetected(faceData);              
-              setResponseMessage('Face detected successfully!');
-              return result.faces;
-
+               setFaceDetected(result.faces);
+                return result.faces[0].face_token;
             }
           } else {
             throw new Error('Response is not JSON format');
@@ -559,86 +838,37 @@ const convertImageToBase64 = async (imageUri) => {
         } catch (error) {
           setResponseMessage(`Request failed: ${error.message}`);
           //console.error('Error:', error);
-        } 
-    };
-
-    const compareOrRegisterFace = async (detectedFace) => {
-      try {
-        console.log("🧪 FACE COMPARE START");
-
-        /* ================= MASTER TOKEN ================= */
-
-        if (!masterLocation?.faceToken) {
-          throw new Error('Master face not registered');
+        } finally {
+          //setLoading(false);
         }
+  };
 
-        const masterFaceToken = masterLocation.faceToken;   // ✅ correct
+  const compareFace = async (detectedToken) => {
+    if (!masterLocation.faceToken) throw new Error('Master face not registered');
+    const formData = new FormData();
+    formData.append('api_key', FACE_API.KEY);
+    formData.append('api_secret', FACE_API.SECRET);
+    formData.append('face_token1', masterLocation.faceToken);
+    formData.append('face_token2', detectedToken);
 
-        /* ================= DETECTED TOKEN ================= */
+    const res = await fetch(FACE_API.COMPARE_URL, { method: 'POST', body: formData });
+    const result = await res.json();
 
-        if (!detectedFace || detectedFace.length === 0) {
-          throw new Error('No detected face');
-        }
+    if (!result.confidence || result.confidence < FACE_MATCH_SCORE) throw new Error(`Face mismatch (score: ${result.confidence || 0})`);
+    return true;
+  };
 
-        const detectedToken = detectedFace[0].face_token;   // ✅ correct
+  /* ==================== ATTENDANCE ==================== */
 
-        /* ================= COMPARE API ================= */
-
-        const formData = new FormData();
-        formData.append('api_key', FACE_API.KEY);
-        formData.append('api_secret', FACE_API.SECRET);
-        formData.append('face_token1', masterFaceToken);
-        formData.append('face_token2', detectedToken);
-
-        const res = await fetch(FACE_API.COMPARE_URL, {
-          method: 'POST',
-          body: formData,
-        });
-
-        const result = await res.json();
-
-        console.log("Face compare result:", result);
-
-        if (!result?.confidence) {
-          throw new Error('Face compare failed');
-        }
-
-        /* ================= SCORE CHECK ================= */
-
-        if (result.confidence < FACE_MATCH_SCORE) {
-          throw new Error(`Face mismatch (score: ${result.confidence})`);
-        }
-
-        return {
-          matched: true,
-          confidence: result.confidence,
-        };
-
-      } catch (error) {
-        throw error;
-      }
-    };
-
-
-  /* ===================== ATTENDANCE ===================== */
-
-  const savePunchIn = async (punchType, currentLoc) => {
+    const saveAttendance = async (punchType, currentLoc) => {
     try {
-      // const distance = getDistanceInMeters(masterLocation.latitude, masterLocation.longitude, currentLoc.latitude, currentLoc.longitude);
-
-      // // console.log("Master location latitude", masterLocation.latitude);
-      // // console.log("Master location longitude", masterLocation.longitude);
-      // // console.log("currentLoc location longitude", currentLoc.latitude);
-      // // console.log("currentLoc location longitude", currentLoc.longitude);
-
-      // if (distance > allowedRadius) {
-      //   throw new Error(`You are ${distance.toFixed(2)}m away from office. Punch not allowed.`);
-      // }
-
+      const distance = getDistanceInMeters(masterLocation.latitude, masterLocation.longitude, currentLoc.latitude, currentLoc.longitude);
+      if (distance > allowedRadius) {
+        throw new Error(`You are ${distance.toFixed(2)}m away from office. Punch not allowed.`);
+      }
 
       const user = await AsyncStorage.getItem('username');
       const office = await AsyncStorage.getItem('officeCode');
-
       const safeDistance = Number(distance || 0).toFixed(2);
 
       const payload = {
@@ -702,241 +932,103 @@ const convertImageToBase64 = async (imageUri) => {
       throw err;
     }
   };
+ 
 
-  const resetPunchState = () => {
-  setImageUri(null);
-  setFaceDetected([]);
-  setStatus('');
-  setResponseMessage('');
-  setLoading(false);
-  // DO NOT reset location — it’s captured at page load
-};
+  /* ==================== PUNCH HANDLER ==================== */
+  const handlePunch = async (type) => {
+    try {
+      setLoading(true);
+      setStatus('Fetching location...');
+      const coords = await getCurrentLocation();
+      if (!coords) throw new Error('Unable to get location');
 
+      setStatus('Capturing image...');
+      const uri = await captureImage();
+      //const uri = await handleImagePicker();
+      
+      
+      if (!uri) throw new Error('Image capture failed');
 
-  /* ===================== UI ===================== */
+      setStatus('Detecting face...');
+      const detectedToken = await detectFace(uri);
 
+      setStatus('Comparing face...');
+      await compareFace(detectedToken);
+
+      setStatus('Saving attendance...');
+      await saveAttendance(type, coords);
+
+      setAlert({ visible: true, title: 'Success', message: `Punch ${type} completed!`, type: 'success' });
+      setStatus('');
+      setFaceDetected([]);
+      setImageUri(null);
+
+    } catch (err) {
+      setAlert({ visible: true, title: 'Error', message: err.message, type: 'error' });
+      setStatus('');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ==================== UI ==================== */
   return (
-    <ScrollView
-        style={styles.container}
-        contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-      >
+    <ScrollView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.user}>{username}</Text>             
-        {/* <Text style={styles.time}>{currentTime.toLocaleTimeString()}</Text>         */}
-        <Text style={styles.time}>{formatTime12Hour(currentTime)}</Text>   
-         <Text style={{ fontSize: 14, fontWeight: '600', color: '#919397ff' }}>
-        {formatDate(currentTime)}
-      </Text>    
+        <Text style={styles.user}>{username}</Text>
+        <Text style={styles.time}>{currentTime.toLocaleTimeString()}</Text>
+        <Text>{currentTime.toDateString()}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.title}>📍 current Location</Text>
         <Text>Latitude: {location?.latitude || '--'}</Text>
         <Text>Longitude: {location?.longitude || '--'}</Text>
-        <Text>Distance: {distance || '--'}</Text>
-        <Text>Allowed radius: {masterLocation.allowedRadius} m</Text>
+        <Text>Distance: {distance.toFixed(2) || '--'}</Text>
+        <Text>Allowed radius: {allowedRadius} m</Text>
       </View>
 
       <View style={styles.card}>
-        {/* <Text style={styles.title}>🖼 Face Image</Text> */}
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.image} />
-        ) : (
-          <Text>No image captured</Text>
-        )}
-      </View> 
-      
+        {imageUri ? <Image source={{ uri: imageUri }} style={styles.image} /> : <Text>No image captured</Text>}
+      </View>
 
       {loading && <ActivityIndicator size="large" />}
       {status && <Text style={styles.status}>{status}</Text>}
       {responseMessage && <Text style={styles.status}>{responseMessage}</Text>}
 
+      <View style={styles.modalActions}>
+        <Pressable style={styles.button} onPress={() => handlePunch('IN')}>
+          <Ionicons name="log-in-outline" size={24} color="#fff" />
+          <Text style={styles.buttonText}>PUNCH IN</Text>
+        </Pressable>
 
-
-
-
-      {Array.isArray(faceDetected) && faceDetected.length > 0 ? (
-        faceDetected.map((face, index) => (
-          <View key={index} style={{
-            padding: 12,
-            marginVertical: 8,
-            backgroundColor: '#f2f2f2',
-            borderRadius: 10
-          }}>
-            <Text>🆔 Token: {face.face_token}</Text>
-            <Text>Width: {face.face_rectangle?.width}</Text>
-            <Text>Height: {face.face_rectangle?.height}</Text>
-          </View>
-        ))
-      ) : (
-        <Text>No face detected</Text>
-      )}
-
-
-      {/* {faceDetected && faceDetected.length > 0 && (
-                    <View style={{ marginTop: 20 }}>
-                      {faceDetected.map((facedetected, index) => (
-                        <View key={index} style={{
-                          padding: 12,
-                          marginVertical: 8,
-                          backgroundColor: '#f2f2f2',
-                          borderRadius: 10
-                        }}>
-                           <Text>Face {index + 1}:</Text>
-                           <Text>🆔 Token: {facedetected.face_token}</Text>
-                            <Text>Width: {facedetected.face_rectangle?.width}</Text>
-                            <Text>Height: {facedetected.face_rectangle?.height}</Text>                        
-                          <Text>Face Token: {facedetected.face_token}</Text>                        
-                          <Text>Gender: {facedetected.attributes.gender.value}</Text>
-                          <Text>Age: {facedetected.attributes.age.value}</Text>
-                         
-                        </View>
-                      ))}
-                    </View>
-                  )} */}
-
-
-
-    
- 
-        <View style={styles.modalActions}>                 
-            <Pressable
-            style={[styles.button, isOutHovered && styles.buttonHovered]}                
-            onPressIn={() => setOutIsHovered(true)}  // Detect when the button is pressed
-            onPressOut={() => setOutIsHovered(false)} // Detect when the button press is released
-            onPress={() => handlePunch('IN')} >                 
-          
-             <Ionicons name="log-in-outline" size={24} color="#fff" />
-              <Text style={styles.buttonText}>PUNCH IN</Text>           
-            </Pressable>
-
-            <Pressable 
-            //style={styles.button} 
-            style={[styles.callButton, isHovered && styles.callbuttonHovered]}
-            onPressIn={() => setIsHovered(true)}  // Detect when the button is pressed
-            onPressOut={() => setIsHovered(false)} // Detect when the button press is released
-            onPress={() => handlePunch('OUT')} >
-              <Ionicons name="log-out-outline" size={22} color="#fff" />
-            <Text style={styles.buttonText}>PUNCH OUT</Text>
-            </Pressable>                  
-        </View>
+        <Pressable style={styles.button2} onPress={() => handlePunch('OUT')}>
+          <Ionicons name="log-out-outline" size={24} color="#fff" />
+          <Text style={styles.buttonText}>PUNCH OUT</Text>
+        </Pressable>
+      </View>
 
       <AlertWithIcon
         visible={alert.visible}
         title={alert.title}
         message={alert.message}
         type={alert.type}
-        //onClose={() => setAlert({ ...alert, visible: false })}
-        onClose={() => {
-            setAlert({ ...alert, visible: false });
-
-            // 🔥 Reset punch screen after success
-            if (alert.type === 'success') {
-              resetPunchState();
-            }
-          }}
+        onClose={() => setAlert({ ...alert, visible: false })}
       />
     </ScrollView>
   );
 }
 
-/* ===================== STYLES ===================== */
-
 const styles = StyleSheet.create({
   container: { padding: 12, backgroundColor: '#f5f5f5' },
-  header: { marginBottom: 10, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center' },
-  user: { fontSize: 16, fontWeight: '400', marginBottom: 20, color: '#0466f8ff' },
-  time: { fontSize: 30, color: '#666', fontWeight: '600' },
-  card: {
-    backgroundColor: '#fff',
-    padding: 12,
-    marginBottom: 10,
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    //paddingBottom: 320,
-  },
-  title: { fontWeight: '600', marginBottom: 5 },
+  header: { marginBottom: 10, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', padding: 12 },
+  user: { fontSize: 16, fontWeight: '600', marginBottom: 6, color: '#0466f8' },
+  time: { fontSize: 28, fontWeight: '600', color: '#666' },
+  card: { backgroundColor: '#fff', padding: 12, marginBottom: 10, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
   image: { width: 160, height: 200, borderRadius: 6 },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  inBtn: {
-    backgroundColor: '#068b7aff',
-    width: '48%',
-    padding: 14,
-    borderRadius: 30,
-    alignItems: 'center',
-     elevation: 5
-  },
-  outBtn: {
-    backgroundColor: '#faae3c',
-    width: '48%',
-    padding: 14,
-    borderRadius: 30,
-    alignItems: 'center',
-     elevation: 5
-  },
-  btnText: { color: '#fff', fontWeight: '600' },
-  status: { marginTop: 10, textAlign: 'center' },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-      marginTop: 10,
-      //marginBottom: 60,
-  },
-  callButton: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    backgroundColor: '#068b7aff', 
-    gap: 6,      
-    width: '48%',
-    padding: 10,
-    borderRadius: 30,   
-    borderWidth: 1,
-    borderColor: '#f5f5f5',
-    width: '48%',
-    alignItems: 'center',      
-    // Shadow for iOS
-    shadowColor: '#000', // Color of the shadow
-    shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
-    shadowOpacity: 0.1, // Transparency of the shadow
-    shadowRadius: 5, // Blur effect of the shadow
-    // Shadow for android
-    elevation: 5
-  },
-  callbuttonHovered: {
-    backgroundColor: '#03a18cff', 
-  },
-  button: {
-    backgroundColor: '#faae3c',    
-    width: '48%',
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: '#f5f5f5',
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
-    // Shadow for iOS
-    shadowColor: '#000', // Color of the shadow
-    shadowOffset: { width: 0, height: 4 }, // Shadow offset (x, y)
-    shadowOpacity: 0.1, // Transparency of the shadow
-    shadowRadius: 5, // Blur effect of the shadow
-    // Shadow for android
-    elevation: 5
-  },
-  buttonHovered: {
-    backgroundColor: '#fabb5cff',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontFamily: 'sans-serif',
-    fontWeight: '600',
-    letterSpacing: 0.3, 
-  },  
+  status: { marginTop: 10, textAlign: 'center', fontWeight: '500' },
+  modalActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, gap: 8 },
+  button: { flex: 1, backgroundColor: '#ffaf1bff', padding: 12, borderRadius: 30, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, elevation: 5 },
+  button2: { flex: 1, backgroundColor: '#068b7a', padding: 12, borderRadius: 30, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, elevation: 5 },
+  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
 });
+
