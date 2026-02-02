@@ -156,7 +156,7 @@ function Home() {
              <View style={styles.containerbutton}>
               <HomeButton onPress={() => navigateToScreen("PunchScreen")} title="PunchScreen" icon="location-outline">
               </HomeButton>
-              <Text style={styles.buttonText}>PunchScreen</Text>
+              <Text style={styles.buttonText}>Register Face</Text>
             </View>
           )}  
          
