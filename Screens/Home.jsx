@@ -160,6 +160,15 @@ function Home() {
             </View>
           )}  
          
+
+          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("LocationScreen")} title="LocationScreen" icon="location-outline">
+              </HomeButton>
+              <Text style={styles.buttonText}>Register Yourself</Text>
+            </View>
+          )}  
+         
         
         </View> 
       </View>
