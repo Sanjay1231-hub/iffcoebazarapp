@@ -44,6 +44,8 @@ import CashDepositApproval from './Screens/BazarSoft/CashDepositApproval';
 import CustomerImageManager from './Screens/CustomerImageManager';
 import PunchInOutLocation from './Screens/PunchInOutLocation';
 import PunchScreen from './Screens/PunchScreen';
+import LocationScreen from './Screens/RegisterYourself/LocationScreen';
+import FaceRegisterScreen from './Screens/RegisterYourself/FaceRegisterScreen';
 
 
 const Stack = createStackNavigator();
@@ -150,6 +152,8 @@ const AppNavigator = ({ onLogout, userType }) => {
         <Stack.Screen name="CustomerImageManager" component={CustomerImageManager} options={{ title: 'Add Customer Image' }} />  
         <Stack.Screen name="PunchInOutLocation" component={PunchInOutLocation} options={{ title: 'Punch In/Out Geolocation' }} />  
         <Stack.Screen name="PunchScreen" component={PunchScreen} options={{ title: 'Punch In/Out' }} />  
+        <Stack.Screen name="LocationScreen" component={LocationScreen} options={{ title: 'Location Screen' }} />  
+        <Stack.Screen name="FaceRegisterScreen" component={FaceRegisterScreen} options={{ title: 'FaceRegister Screen' }} />  
 
       </Stack.Navigator>
     </NavigationContainer>
