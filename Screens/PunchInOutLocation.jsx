@@ -32,6 +32,7 @@ export default function PunchInOutLocation() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [location, setLocation] = useState(null);
   const [distance, setDistance] = useState(0);
+  const [confidence, setConfidence] = useState(0);
   const [allowedRadius, setAllowedRadius] = useState(50);
   const [masterLocation, setMasterLocation] = useState({});
   const [imageUri, setImageUri] = useState(null);
@@ -305,6 +306,10 @@ export default function PunchInOutLocation() {
     const result = await res.json();
 
     if (!result.confidence || result.confidence < FACE_MATCH_SCORE) throw new Error(`Face mismatch (score: ${result.confidence || 0})`);
+
+    const confidenceScore = Number(result.confidence || 0);
+    setConfidence(confidenceScore);
+
     return true;
   };
 
@@ -331,6 +336,7 @@ export default function PunchInOutLocation() {
           { label: 'P_LATITUDE', value: currentLoc.latitude.toString() },
           { label: 'P_LONGITUDE', value: currentLoc.longitude.toString() },
           { label: 'P_DISTANCE_MTR', value: safeDistance.toString() },
+          { label: 'P_FACE_MATCH_PER', value: confidence.toString() },
         ]
       };
 
