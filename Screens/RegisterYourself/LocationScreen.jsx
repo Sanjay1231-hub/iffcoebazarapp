@@ -27,7 +27,7 @@ const [isLocationValid, setIsLocationValid] = useState(false);
 /* ✅ LOAD USER ONCE */
 useEffect(() => {
   loadUser();
-  fetchMasterLocation();
+  //fetchMasterLocation();
 }, []);
 
 const loadUser = async () => {
