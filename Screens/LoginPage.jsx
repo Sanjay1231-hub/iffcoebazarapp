@@ -3,17 +3,17 @@ import { View, Text, TouchableOpacity, StyleSheet, Alert, ImageBackground, Platf
   ScrollView, TouchableWithoutFeedback,  Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { API_URL } from "@env";
 import LoginUserType from '../Component/LoginUserType';
 import { Ionicons  } from '@expo/vector-icons';
-import { Passwordinput, LoginInput } from '../Component/LoginInput';
 import AlertWithIcon from '../Component/AlertWithIcon';
+//import { API_TOKEN } from '../.env';
+//import { authorizeDeviceForEmployee } from '../Component/authorizeDeviceForEmployee';
+
 
 const API_TOKEN = 'IEBL0001'; // Move to environment variable in production
 
 const LoginPage = ({ onLogin }) => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [selectedValue, setSelectedValue] = useState('IEBL');
   const [otpLoading, setOtpLoading] = useState(false);
   const [pwdLoading, setPwdLoading] = useState(false);
@@ -21,36 +21,62 @@ const LoginPage = ({ onLogin }) => {
   const [otp, setOtp] = useState(''); // State to store OTP input by the user
   const [otpSent, setOtpSent] = useState(false); // State to check if OTP was sent
   const [frBAPassword, setFrBAPassword] = useState(false); // State to check if OTP was sent
-  const [frBALoginPassword, setFrBALoginPassword] = useState(''); // State to check if OTP was sent
+  const [loginPassword, setLoginPassword] = useState(''); // State to check if OTP was sent
   const [resendLoading, setResendLoading] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);  
   const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
   const [checkingSession, setCheckingSession] = useState(true); // 🔹 session check state
-   //const [imageUrl, setImageUrl] = useState(null); // To store image URL (base64 string)
 
   useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const savedUsername = await AsyncStorage.getItem('username');
-        const savedUserType = await AsyncStorage.getItem('userType'); 
+  const checkSession = async () => {
+    try {
+      const savedUsername = await AsyncStorage.getItem('empPno');
+      const savedUserType = await AsyncStorage.getItem('userType');
 
-        if (savedUsername && savedUserType) {
-          if (savedUserType === 'FRANCHISES') {
-            onLogin('FRANCHISE');
-          } else {
-            onLogin();
-          }
-          return;
-        }
-      } catch (err) {
-        setAlert({ visible: true, title: 'Session Error', message: 'Failed to check session. Please try again.', type: 'error' });
-      } finally {
-        setCheckingSession(false);
+      if (savedUsername && savedUserType) {
+        onLogin(savedUserType);
+        return;
       }
-    };
-    checkSession();
-  }, []);
+    } catch (err) {
+      setAlert({
+        visible: true,
+        title: 'Session Error',
+        message: 'Failed to check session.',
+        type: 'error'
+      });
+    } finally {
+      setCheckingSession(false);
+    }
+  };
+
+  checkSession();
+}, []);
+
+
+  // useEffect(() => {
+  //   const checkSession = async () => {
+  //     try {
+  //       const savedUsername = await AsyncStorage.getItem('username');
+  //       const savedUserType = await AsyncStorage.getItem('userType');
+
+  //       if (savedUsername && savedUserType) {
+  //         if (savedUserType === 'IEBL' || savedUserType === 'OTHERS') {
+  //           onLogin();
+  //         }
+  //         else {
+  //            onLogin();
+  //         }
+  //         return;
+  //       }
+  //     } catch (err) {
+  //       setAlert({ visible: true, title: 'Session Error', message: 'Failed to check session. Please try again.', type: 'error' });
+  //     } finally {
+  //       setCheckingSession(false);
+  //     }
+  //   };
+  //   checkSession();
+  // }, []);
 
   // Resend OTP timer
   useEffect(() => {
@@ -70,110 +96,6 @@ const LoginPage = ({ onLogin }) => {
   }, [resendTimer]);
 
 
-  const handleLogin = async () => {
-    setLoading(true);
-    if (!username || !password) {
-      Alert.alert("Validation Error", "Please enter username and password.");
-      setLoading(false);
-      return;
-    }
-
-    if (!selectedValue) {
-      Alert.alert("Validation Error", "Please select a user type.");
-      setLoading(false);
-      return;
-    }
-
-    const postData = {
-      token: API_TOKEN,
-      apiId: "18",
-      inApiParameters: [
-        { label: "P_USERID", value: username },
-        { label: "P_PASSWORD", value: password },
-        { label: "P_USERTYPE", value: selectedValue },
-      ],
-    };
-
-    try {
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'ReactNativeApp/1.0',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(postData),
-      });
-
-      const text = await response.text();
-
-      if (!response.ok) {     
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
-      let result;
-      try {
-        result = JSON.parse(text);
-      } catch (jsonError) {
-        throw new Error('Invalid JSON response received.');
-      }
-
-      if (!result || typeof result !== 'object') {
-        throw new Error('Unexpected data format received.');
-      }
-
-      const userData = result?.output[0];
-
-      //console.log("user personal No", userData.PERSONAL_NO)
-
-      if (userData && userData.O_USER_NAME) {
-
-        await AsyncStorage.setItem('username', String(username ?? ''));
-        await AsyncStorage.setItem('empPno', String(userData.PERSONAL_NO ?? ''));
-        await AsyncStorage.setItem('empname', String(userData.O_USER_NAME ?? ''));
-        await AsyncStorage.setItem('officeCode', String(userData.O_FSC_CD ?? ''));
-        await AsyncStorage.setItem('departmentName', String(userData.O_DEPT_N ?? ''));
-        await AsyncStorage.setItem('stateCd', String(userData.O_STATE_ ?? ''));
-        await AsyncStorage.setItem('mobilleNo', String(userData.O_MOBILE ?? '')); // This line fixes the warning
-        await AsyncStorage.setItem('userEmail', String(userData.O_EMAIL ?? ''));
-        await AsyncStorage.setItem('userOfficeEmail', String(userData.OFFICE_EMAIL_ID ?? ''));
-        await AsyncStorage.setItem('empGrade', String(userData.O_GRADE_ ?? ''));
-        await AsyncStorage.setItem('storeUnit', String(userData.O_UNIT_N ?? ''));
-        await AsyncStorage.setItem('userDesig', String(userData.O_USER_D ?? ''));
-        await AsyncStorage.setItem('empRole', String(userData.O_EMP_RO ?? ''));
-        await AsyncStorage.setItem('empStateName', String(userData.STATE_NAME ?? ''));
-        await AsyncStorage.setItem('empStoreName', String(userData.STORE_NAME ?? ''));
-        await AsyncStorage.setItem('empAccountNo', String(userData.ACCOUNT_NO ?? ''));
-        await AsyncStorage.setItem('empBankName', String(userData.BANK_NAME ?? ''));
-        await AsyncStorage.setItem('empBankIFSC', String(userData.IFSC_CODE ?? ''));
-        await AsyncStorage.setItem('empBloodGroup', String(userData.BLOOD_GROUP ?? ''));
-        await AsyncStorage.setItem('serverTime', userData?.SERVER_TIME || '');
-        //await AsyncStorage.setItem('empPhoto', String(userData.EMP_PHOTO ?? ''));
-        await AsyncStorage.setItem('userType', selectedValue);
-        onLogin();
-
-      } else {
-        setAlert({ visible: true, title: "Invalid Credentials", message: "The username or password you entered is incorrect.", type: "warning" });
-      }
-    } catch (error) {
-      //console.error('Login error:', error);
-      setAlert({ visible: true, title: "Error", message: error.message, type: "error" });
-    } finally {
-      setLoading(false);
-    }
-    
-  };
-
-  //  const EmployeeTypeChange = (value) => {
-  //     setSelectedValue(value);
-  //     //setUsername('');
-  //     //setPassword('');
-  //     setMobileNumber('');
-  //     setOtp('');
-  //     setOtpSent(false);
-  //     setResendTimer(0);
-  //   };
-
   const EmployeeTypeChange = (value) => {
     setSelectedValue(value);
     // reset relevant states
@@ -181,28 +103,27 @@ const LoginPage = ({ onLogin }) => {
     setFrBAPassword(false);
     setOtp('');
     setMobileNumber('');
-    setFrBALoginPassword('');
-    setUsername('');
-    setPassword('');
+    setLoginPassword('');
+
   };
 
 
   // OTP send function
   const handleSendOtp = async () => {
-    if (!mobileNumber || mobileNumber.length !== 10) {
+    if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
       setAlert({ visible: true, title: "Invalid Mobile Number", message: 'Please enter a valid 10-digit mobile number.', type: "warning" });
       return;
     }
 
-    setOtpLoading(true);  
+    setOtpLoading(true);
+    //setPwdLoading(true);
       const postData = {
-        //token: "IEBL0001",
         token: API_TOKEN,
-        apiId: "23",
-        inApiParameters: [{ label: "P_PHONE_NO", value: mobileNumber }]
+        apiId: "64",
+        inApiParameters: [{ label: "P_MOBILE_NO", value: mobileNumber }]
       };
-    try { 
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
+    try {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -219,10 +140,10 @@ const LoginPage = ({ onLogin }) => {
       }
 
       //const responseText = await response.text();
+      //console.log("OTP API RAW:", responseText)
       let result;
       try {
         result = JSON.parse(responseText);
-        //console.log("Opening balance API result:", result);
       } catch (parseError) {
         setAlert({
           visible: true,
@@ -232,42 +153,66 @@ const LoginPage = ({ onLogin }) => {
         });
         return;
       }
+
+      if (!result.output) {
+        setAlert({
+          visible: true,
+          title: "Error",
+          message: "Invalid server response format.",
+          type: "error",
+        });
+        return;
+      }
+
       const userData = result.output;
 
-      if (userData.OUT_PARAM_1 == 0) {
-
-        setAlert({ visible: true, title: "Invalid", message: userData.OUT_PARAM_2, type: "warning" });
-        setOtpLoading(false);
+      if (userData.OUT_PARAM_1 === "FAIL" || userData.OUT_PARAM_1 === "0") {
+        setAlert({
+          visible: true,
+          title: "Invalid",
+          message: userData.OUT_PARAM_2 || "OTP failed.",
+          type: "warning",
+        });
         return;
-      } else if (userData.OUT_PARAM_1 == 1) {
-
-        setOtpSent(true);
-        setTimeout(() => {
-          setOtpLoading(false);
-          setAlert({ visible: true, title: "OTP Sent", message: userData.OUT_PARAM_2, type: "success" });
-        }, 2000);
-      } else {
-        //console.error('Unexpected output from server:', userData);
-        setAlert({ visible: true, title: "Error", message: "Unexpected response from the server!", type: "error" });
-        setOtpLoading(false);
       }
+      if (userData.OUT_PARAM_1 === "SUCCESS" || userData.OUT_PARAM_1 === "1") {
+        setOtpSent(true);
+
+        setAlert({
+          visible: true,
+          title: "OTP Sent",
+          message: userData.OUT_PARAM_2,
+          type: "success",
+        });
+        return;
+      }
+
+      setAlert({
+        visible: true,
+        title: "Error",
+        message: "Unexpected response from the server!",
+        type: "error",
+      });
 
     } catch (error) {
       //console.error('Login error:', error);
       setAlert({ visible: true, title: "Error", message: error.message || 'Something went wrong. Please try again later.', type: "error" });
 
     } finally {
-      if (!setOtpSent) {
+      // if (!setOtpSent) {
+      //   setOtpLoading(false);
+      // }
         setOtpLoading(false);
-      }
+        //setPwdLoading(false);
     }
   };
 
   const handlePasswordLogin = async () => {
-    if (!mobileNumber || mobileNumber.length !== 10) {
+    if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
       setAlert({ visible: true, title: "Invalid Mobile Number", message: 'Please enter a valid 10-digit mobile number.', type: "warning" });
       return;
     }
+
     setFrBAPassword(true);
   };
 
@@ -281,25 +226,53 @@ const LoginPage = ({ onLogin }) => {
     setResendLoading(false);
   };
 
- const handleSubmitOtp = async () => {
-    if (!otp || otp.length < 4) {
-      setAlert({ visible: true, title: "Invalid OTP", message: "Please enter a valid 4-digit OTP.", type: "warning" });
-      return;
+ const handleSubmitOtpPass = async () => {     
+    // 🔹 Determine login type
+    const isOtpLogin = otpSent && !frBAPassword;
+    const isPasswordLogin = frBAPassword;
+
+    // 🔹 Validation based on login type
+    if (isOtpLogin) {
+      if (!otp || otp.length !== 4) {
+        setAlert({
+          visible: true,
+          title: "Invalid OTP",
+          message: "Please enter valid 4 digit OTP.",
+          type: "warning"
+        });
+        return;
+      }
     }
-    
+
+    if (isPasswordLogin) {
+      if (!loginPassword) {
+        setAlert({
+          visible: true,
+          title: "Invalid Password",
+          message: "Please enter your password.",
+          type: "warning"
+        });
+        return;
+      }
+    }
+
+    const loginType = isOtpLogin ? "ATT_OTP" : "ATT_PASS";
+    const loginValue = isOtpLogin ? otp : loginPassword;
+
     setOtpLoading(true);
+    setPwdLoading(true);
     try {
-      const postData = {       
+      const postData = {
         token: API_TOKEN,
-        apiId: "35",
+        apiId: "65",
         inApiParameters: [
           { label: "P_MOBILE_NO", value: mobileNumber },
-          { label: "P_OTP", value: otp }
+          { label: "P_LOGIN_TYPE", value: loginType },   // 🔥 dynamic
+          { label: "P_OTP_PASS", value: loginValue },    // 🔥 dynamic
         ]
       };
 
-
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -312,7 +285,7 @@ const LoginPage = ({ onLogin }) => {
       if (!response.ok) {
         throw new Error('Failed to verify OTP, please try again.');
       }
-      
+
       const responseText = await response.text();
       let loginData;
       try {
@@ -327,506 +300,318 @@ const LoginPage = ({ onLogin }) => {
       //console.log('OTP verification response:', frenchiseData);
 
       if (Array.isArray(frenchiseData) && frenchiseData.length > 0) {
-  const user = frenchiseData[0]; // pick the first object
+        const user = frenchiseData[0];
+        // ❌ OTP Failed Case
+        if (user.P_RESULT === "FAIL") {
+          setAlert({
+            visible: true,
+            title: "OTP Failed",
+            message: user.P_RESULT_2 || "Invalid or expired OTP.",
+            type: "warning"
+          });
+          return;
+        }
 
-  if (user.STATUS == 0) {
-    await AsyncStorage.setItem('username', mobileNumber || "");
-    await AsyncStorage.setItem('empname', user.FSC_NAME || "");
-    await AsyncStorage.setItem('fscName', user.FSC_NAME || "");
-    await AsyncStorage.setItem('fscDistName', user.DISTT_NAME || "");
-    await AsyncStorage.setItem('fscEmail', user.FSC_EMAIL_ID || "");
-    await AsyncStorage.setItem('foEmail', user.FO_EMAIL_ID || "");
-    await AsyncStorage.setItem('officeCode', user.FSC_CD || "");
-    await AsyncStorage.setItem('stateCd', user.STATE_CD || "");
-    await AsyncStorage.setItem('mobilleNo', mobileNumber || "");
-    await AsyncStorage.setItem('officeType', user.OFFICE_TYPE || "");
-    await AsyncStorage.setItem('userType', selectedValue);
+        if (!user.PERSONAL_NO) {
+          throw new Error("Login data missing.");
+        }
 
+        // If PERSONAL_NO exists → Login Success
+        if (user.PERSONAL_NO) { 
+          await AsyncStorage.multiSet([
+          ['username', String(user.PERSONAL_NO ?? '')],
+          ['empPno', String(user.PERSONAL_NO ?? '')],
+          ['empname', String(user.O_USER_NAME ?? '')],
+          ['officeCode', String(user.O_FSC_CD ?? '')],
+          ['departmentName', String(user.O_DEPT_N ?? '')],
+          ['stateCd', String(user.O_STATE_ ?? '')],
+          ['mobilleNo', String(user.O_MOBILE ?? '')],
+          ['userEmail', String(user.O_EMAIL ?? '')],
+          ['userOfficeEmail', String(user.OFFICE_EMAIL_ID ?? '')],
+          ['empGrade', String(user.O_GRADE_ ?? '')],
+          ['storeUnit', String(user.O_UNIT_N ?? '')],
+          ['userDesig', String(user.O_USER_D ?? '')],
+          ['empRole', String(user.O_EMP_RO ?? '')],
+          ['empStateName', String(user.STATE_NAME ?? '')],
+          ['empStoreName', String(user.STORE_NAME ?? '')],
+          ['empAccountNo', String(user.ACCOUNT_NO ?? '')],
+          ['empBankName', String(user.BANK_NAME ?? '')],
+          ['empBankIFSC', String(user.IFSC_CODE ?? '')],
+          ['empBloodGroup', String(user.BLOOD_GROUP ?? '')],
+          ['serverTime', String(user.SERVER_TIME ?? '')],
+          ['userType', selectedValue],
+        ]);
 
-    onLogin('FRANCHISE');
-    setOtp('');
-  } else {
-    setAlert({
-      visible: true,
-      title: "Invalid OTP",
-      message: "The OTP you entered is incorrect.",
-      type: "warning"
-    });
-  }
-}
+          setOtp('');
+          onLogin();
+          return;
+        }
+      }
+     
+      setAlert({
+        visible: true,
+        title: "Invalid OTP",
+        message: "OTP verification failed.",
+        type: "warning"
+      });
     } catch (error) {
-      //console.error('Error during OTP verification:', error);
       setAlert({ visible: true, title: "Error", message: error.message || 'Something went wrong. Please try again later.', type: "error" });
 
     } finally {
       setOtpLoading(false);
-    }
-  };
-
-  const handleLoginWithPassword = async () => {
-    if (!frBALoginPassword) {
-      setAlert({
-        visible: true,
-        title: "Invalid Password",
-        message: "Please enter your password.",
-        type: "warning"
-      });
-      return;
-    }
-
-    setPwdLoading(true); // reuse loading state
-
-    try {
-      const postData = {
-        token: API_TOKEN,
-        apiId: "51", // assuming API ID 36 is for password login, replace if needed
-        inApiParameters: [
-          { label: "P_MOBILE_NO", value: mobileNumber },
-          { label: "P_PASS", value: frBALoginPassword }
-        ]
-      };
-
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'ReactNativeApp/1.0',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(postData),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to login. Please try again.');
-      }
-
-      const responseText = await response.text();
-      let loginData;
-      try {
-        loginData = JSON.parse(responseText);
-      } catch (parseError) {
-        setAlert({ visible: true, title: "Error", message: "Failed to parse server response.", type: "error" });
-        return;
-      }
-
-      const frenchiseData = loginData.output;
-      if (Array.isArray(frenchiseData) && frenchiseData.length > 0) {
-        const user = frenchiseData[0];
-
-        if (user.STATUS == 0) {
-          // Save user info
-          await AsyncStorage.setItem('username', mobileNumber || "");
-          await AsyncStorage.setItem('empname', user.FSC_NAME || "");
-          await AsyncStorage.setItem('fscName', user.FSC_NAME || "");
-          await AsyncStorage.setItem('fscDistName', user.DISTT_NAME || "");
-          await AsyncStorage.setItem('fscEmail', user.FSC_EMAIL_ID || "");
-          await AsyncStorage.setItem('foEmail', user.FO_EMAIL_ID || "");
-          await AsyncStorage.setItem('officeCode', user.FSC_CD || "");
-          await AsyncStorage.setItem('stateCd', user.STATE_CD || "");
-          await AsyncStorage.setItem('mobilleNo', mobileNumber || "");
-          await AsyncStorage.setItem('officeType', user.OFFICE_TYPE || "");
-          await AsyncStorage.setItem('userType', selectedValue);
-
-          onLogin('FRANCHISE');
-          setFrBALoginPassword('');
-        } else {
-          setAlert({
-            visible: true,
-            title: "Invalid Password",
-            message: "The password you entered is incorrect.",
-            type: "warning"
-          });
-        }
-      } else {
-        setAlert({
-          visible: true,
-          title: "Login Failed",
-          message: "No user data received.",
-          type: "error"
-        });
-      }
-
-    } catch (error) {
-      setAlert({ visible: true, title: "Error", message: error.message || 'Something went wrong. Please try again later.', type: "error" });
-    } finally {
       setPwdLoading(false);
     }
-  };    
-
+  };
 
   if (checkingSession) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator size="large" color="#f37e20" />
+        <ActivityIndicator size="large" color="#faa11d" />
         <Text style={{ marginTop: 10 }}>Checking session...</Text>
       </View>
     );
   }
 
-  return (
+  const handleBackToMobile = () => {
+    setOtpSent(false);
+    setFrBAPassword(false);
+    setOtp('');
+    setLoginPassword('');
+    setResendTimer(0);
+    setOtpLoading(false);
+    setPwdLoading(false);
+    setAlert({ visible: false, title: '', message: '', type: '' });
+  };
 
+  return (
+  <ImageBackground
+    source={require('../assets/LoginBG02.png')}
+    style={{ flex: 1 }}
+  >
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps="handled"
         >
-
-        <ImageBackground
-          source={require('../assets/LoginBG02.png')}
-          style={styles.backgroundImage}
-        >
-          <View style={styles.container}>
+           <View style={styles.container}>
             <View style={styles.ImageContainer}>
               <Image
                 style={styles.image}
                 source={require('../assets/iffco-logo.png')}
               />
               <Text style={styles.title}>Welcome To</Text>
-              <Text style={styles.title1}>BazarSoft</Text>
+              <Text style={styles.title1}>IeBL Attendance</Text>
             </View>
 
             <View style={{ marginBottom: 10, width: '100%' }}>
               <LoginUserType selectedValue={selectedValue} onValueChange={EmployeeTypeChange} />
             </View>
 
-            {selectedValue !== 'FRANCHISES' && (
-              <>
+            {(selectedValue === 'IEBL' || selectedValue === 'OTHERS') && !otpSent && !frBAPassword &&(
+            <>
+            <View style={styles.mobileInputContainer}>
+              <Ionicons name="call-outline" size={20} color="#a3a3a3" style={styles.icon} />
+              <TextInput
+                style={styles.inputWithIcon}
+                placeholder="Mobile Number"
+                keyboardType="phone-pad"
+                maxLength={10}
+                value={mobileNumber}
+                //onChangeText={(text) => setMobileNumber(text)}
+                onChangeText={(text) => setMobileNumber(text.replace(/[^0-9]/g, ''))}
+                placeholderTextColor="#a3a3a3"
+              />
+            </View>
 
-                <LoginInput
-                  style={styles.input}
-                  placeholder="Personal No"
-                  iconName="person-outline"
-                  value={username}
-                  onChangeText={(text) => {
-                    setUsername(text); // Correctly setting username
-                  }}
-                  placeholderTextColor="#a3a3a3"
-                />
-
-                <Passwordinput
-                  style={styles.input}
-                  placeholder="Password"
-                  iconName="lock-closed-outline"
-                  secureTextEntry
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text); // Correctly setting password
-                  }}
-                  placeholderTextColor="#a3a3a3"
-                />
-              </>
-            )}
-
-            {selectedValue === 'FRANCHISES' && !otpSent && !frBAPassword &&(
-              <>
-                <View style={styles.mobileInputContainer}>
-                  <Ionicons name="call-outline" size={20} color="#a3a3a3" style={styles.icon} />
-                  <TextInput
-                    style={styles.inputWithIcon}
-                    placeholder="Mobile Number"
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    value={mobileNumber}
-                    onChangeText={(text) => setMobileNumber(text)} // Updating mobile number state
-                    placeholderTextColor="#a3a3a3"
-                    allowFontScaling={false}
-                  />
-                </View>
-              
-
-                <View style={styles.rowButtonsContainer}>
-                  <TouchableOpacity
-                    style={[styles.rowButton, { flex: 0.4, marginRight: 5 }]}
-                    onPress={handleSendOtp}
-                    disabled={otpLoading}
-                  >
-                    {otpLoading ? (
-                      <ActivityIndicator size="small" color="#ffffff" />
-                    ) : (
-                      <Text style={styles.loginButtonText}>Send OTP</Text>
-                    )}
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.rowButton, { flex: 0.6, marginLeft: 1 }]}
-                    onPress={handlePasswordLogin}
-                    disabled={pwdLoading}
-                  >
-                    {pwdLoading ? (
-                      <ActivityIndicator size="small" color="#ffffff" />
-                    ) : (
-                      <Text style={styles.loginButtonText}>Enter Password</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-
-                {/* Resend OTP button */}
-                {otpSent && resendTimer == 0 && (
-                  <TouchableOpacity
-                    style={styles.resendButton}
-                    onPress={handleResendOtp}
-                    disabled={resendLoading}
-                  >
-                    {resendLoading ? (
-                      <ActivityIndicator size="small" color="#ffffff" />
-                    ) : (
-                      <Text style={styles.resendButtonText}>Resend OTP</Text>
-                    )}
-                  </TouchableOpacity>
-                )}
-
-                {otpSent && resendTimer > 0 && (
-                  <Text style={styles.timerText}>Wait for {resendTimer} seconds to resend OTP</Text>
-                )}
-              </>
-            )}
-
-            {selectedValue === 'FRANCHISES' && otpSent && (
-              <>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter OTP"
-                  keyboardType="numeric"
-                  maxLength={4}
-                  value={otp}
-                  onChangeText={(text) => setOtp(text)} // Updating OTP state
-                  placeholderTextColor="#a3a3a3"
-                  allowFontScaling={false}
-                />
-
-                {/* Verify OTP Button */}
-                <TouchableOpacity
-                  style={styles.loginButton}
-                  onPress={handleSubmitOtp}
-                  disabled={otpLoading}
-                >
-                  {otpLoading ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
-                  ) : (
-                    <Text style={styles.loginButtonText}>Verify OTP</Text>
-                  )}
-                </TouchableOpacity>
-
-                {/* Reload OTP Button */}
-                <TouchableOpacity
-                  //style={styles.resendButton}
-                  onPress={handleResendOtp} // Call your OTP resend function
-                  disabled={otpLoading}
-                >
-                  <Text style={styles.reloadButtonText}>Resend OTP</Text>
-                </TouchableOpacity>
-              </>
-            )}
-
-            {selectedValue === 'FRANCHISES' && frBAPassword && (
-              <>
-                {/* <TextInput
-                  style={styles.input}
-                  placeholder="Enter Password"
-                  value={frBALoginPassword}
-                  onChangeText={(text) => setFrBALoginPassword(text)}
-                  placeholderTextColor="#a3a3a3"
-                  secureTextEntry={true} // hide password
-                /> */}
-
-                <View style={styles.passinputContainer}>
-                    <Ionicons name="lock-closed-outline" size={20} color="#555" style={styles.passicon} />
-
-                    <TextInput
-                      style={styles.passinput}
-                      placeholder="Enter Password"
-                      placeholderTextColor="#a3a3a3"
-                      secureTextEntry={!showPassword}
-                      value={frBALoginPassword}
-                      onChangeText={(text) => setFrBALoginPassword(text)}
-                      allowFontScaling={false}
-                    />
-
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                      <Ionicons
-                        name={showPassword ? "eye-outline" : "eye-off-outline"}
-                        size={20}
-                        color="#555"
-                        style={styles.passicon}
-                      />
-                    </TouchableOpacity>
-                  </View>
-
-                <TouchableOpacity
-                  style={styles.loginButton}
-                  onPress={handleLoginWithPassword} // call the new password login function
-                  disabled={pwdLoading}
-                >
-                  {pwdLoading ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
-                  ) : (
-                    <Text style={styles.loginButtonText}>Login with Password</Text>
-                  )}
-                </TouchableOpacity>
-              </>
-            )}
-
-
-            {selectedValue !== 'FRANCHISES' && (
+            <View style={styles.rowButtonsContainer}>
               <TouchableOpacity
-                style={styles.loginButton}
-                onPress={handleLogin}
-                disabled={loading}
+                style={[styles.rowButton, { flex: 0.4, marginRight: 5 }]}
+                onPress={handleSendOtp}
+                disabled={otpLoading || mobileNumber.length !== 10}
               >
-                {loading ? (
+                {otpLoading ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
-                  <Text style={styles.loginButtonText}>Login</Text>
+                  <Text style={styles.loginButtonText}>Send OTP</Text>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.rowButton, { flex: 0.6, marginLeft: 1 }]}
+                onPress={handlePasswordLogin}
+                disabled={pwdLoading || mobileNumber.length !== 10}
+              >
+                {pwdLoading ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.loginButtonText}>Enter Password</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {/* Resend OTP button */}
+            {otpSent && resendTimer === 0 && (
+              <TouchableOpacity
+                style={styles.resendButton}
+                onPress={handleResendOtp}
+                //disabled={resendLoading}
+                disabled={resendLoading || mobileNumber.length !== 10}
+              >
+                {resendLoading ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.resendButtonText}>Resend OTP</Text>
                 )}
               </TouchableOpacity>
             )}
 
+            {otpSent && resendTimer > 0 && (
+              <Text style={styles.timerText}>Wait for {resendTimer} seconds to resend OTP</Text>
+            )}
+          </>
+        )}
+
+        
+        {(selectedValue === 'IEBL' || selectedValue === 'OTHERS') && otpSent && (
+          <>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter OTP"
+              keyboardType="numeric"
+              maxLength={4}
+              value={otp}
+              onChangeText={(text) => setOtp(text)} // Updating OTP state
+              placeholderTextColor="#a3a3a3"
+            />
+
+            {/* Verify OTP Button */}
+            <TouchableOpacity
+              style={styles.loginButton}
+              onPress={handleSubmitOtpPass}
+              disabled={otpLoading || mobileNumber.length !== 10}
+            >
+              {otpLoading ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={styles.loginButtonText}>Verify OTP</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Reload OTP Button */}
+            <TouchableOpacity
+              //style={styles.resendButton}
+              onPress={handleResendOtp} // Call your OTP resend function
+              disabled={otpLoading || mobileNumber.length !== 10}
+            >
+              <Text style={styles.reloadButtonText}>Resend OTP</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+         {(selectedValue === 'IEBL' || selectedValue === 'OTHERS') && frBAPassword && (
+          <>
+
+
+             <View style={styles.passinputContainer}>
+                <Ionicons name="lock-closed-outline" size={20} color="#555" style={styles.passicon} />
+
+                <TextInput
+                  style={styles.passinput}
+                  placeholder="Enter Password"
+                  placeholderTextColor="#a3a3a3"
+                  secureTextEntry={!showPassword}
+                  value={loginPassword}
+                  onChangeText={(text) => setLoginPassword(text)}
+                />
+
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                  <Ionicons
+                    name={showPassword ? "eye-outline" : "eye-off-outline"}
+                    size={20}
+                    color="#555"
+                    style={styles.passicon}
+                  />
+                </TouchableOpacity>
+              </View>
+
+            <TouchableOpacity
+              style={styles.loginButton}
+              //onPress={handleLoginWithPassword}
+              onPress={handleSubmitOtpPass}
+              disabled={otpLoading}
+            >
+              {otpLoading ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={styles.loginButtonText}>Login with Password</Text>
+              )}
+            </TouchableOpacity>
+          </>
+        )}
+
+
+        {((selectedValue === 'IEBL' || selectedValue === 'OTHERS') && (otpSent || frBAPassword)) && (
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleBackToMobile}
+          >
+            <Ionicons name="arrow-back" size={18} color="#f7fbff" />
+            <Text style={styles.backButtonText}>Back</Text>
+          </TouchableOpacity>
+        )}
+
+
             {/* Reusable Custom Alert */}
             <AlertWithIcon
-                      visible={alert.visible}
-                      title={alert.title}
-                      message={alert.message}
-                      type={alert.type}
-                      onClose={() => setAlert({ ...alert, visible: false })}
-                    />
+              visible={alert.visible}
+              title={alert.title}
+              message={alert.message}
+              type={alert.type}
+              onClose={() => setAlert({ ...alert, visible: false })}
+            />
           </View>
+          
           <View style={styles.versioncontainer}>
             <Text style={styles.versionText}>App Version: {Constants.expoConfig.version}</Text>
           </View>
-        </ImageBackground>
-
         </ScrollView>
-
       </TouchableWithoutFeedback>
-
     </KeyboardAvoidingView>
-  
-  );
+  </ImageBackground>
+);
+
+
 };
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    resizeMode: 'cover',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ImageContainer: {
-    alignItems: 'center',
-    justifyContent: 'center', // Ensures image is properly centered
-  },
+  backgroundImage: { flex: 1, resizeMode: 'cover', justifyContent: 'center', alignItems: 'center' },
+  ImageContainer: { alignItems: 'center', justifyContent: 'center'  },
 
-  reloadButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
-    letterSpacing: 0.3,
-    fontWeight: '400',
-    paddingVertical: 8,
-  },
+  reloadButtonText: { color: '#ffffff', fontSize: 14, letterSpacing: 0.3, fontWeight: '400', paddingVertical: 8  },
 
-  image: {
-    width: 100,
-    height: 40,
-    resizeMode: 'contain', // Better for logos or images that shouldn't be cropped
-    //marginBottom: 10,
-    //borderRadius: 4,
-  },
-  container: {
-    width: '75%',
-    backgroundColor: 'rgba(0, 0, 0, 0.10)', // Same as '#00000024', but more readable
-    paddingVertical: 20, // Adjusted padding for better spacing
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-    //justifyContent: 'center', // Centers content vertically if needed
-    alignSelf: 'center', // Ensures proper alignment
-    marginBottom: 55,
-    minHeight: 300,     // ⬅ Ensures enough height for scrolling
-  },
-  versioncontainer: {
-    position: 'absolute',
-    bottom: 4,
-    alignSelf: 'center',
-  },
-  versionText: {
-    fontSize: 13,
-    letterSpacing: 0.25,
-    color: '#fff',
-  },
-  title: {
-    fontSize: 36,
-    letterSpacing: 0.3,
-    color: '#fff',
-    fontWeight: '700',
-    textShadowColor: '#838383ff',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-    fontFamily: 'sans-serif',
-    textAlign: 'center',
-  },
-  title1: {
-    fontSize: 36,
-    letterSpacing: 0.3,
-    color: '#f37e20',
-    fontWeight: '700',
-    textShadowColor: '#696969ff',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 6,
-    fontFamily: 'sans-serif',
-    textAlign: 'center',
-    marginBottom: 40,
-  },
+  image: { width: 100, height: 40, resizeMode: 'contain' },
+  container: { width: '75%', backgroundColor: 'rgba(0, 0, 0, 0.10)', paddingVertical: 20, paddingHorizontal: 20,borderRadius: 12, alignItems: 'center', alignSelf: 'center', marginBottom: 55, minHeight: 300 },
+  versioncontainer: { position: 'absolute', bottom: 4, alignSelf: 'center'  },
+  versionText: { fontSize: 13, letterSpacing: 0.25, color: '#fff' },
+  title: { fontSize: 36, letterSpacing: 0.3,  color: '#faa11d', fontWeight: '700', textShadowColor: '#838383ff', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4, textAlign: 'center'  },
+  title1: { fontSize: 30, letterSpacing: 0.2, color: '#ffffff', fontWeight: '700', textShadowColor: '#696969ff', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6, textAlign: 'center', marginBottom: 40  },
+  input: { width: '100%', height: 40, backgroundColor: '#fff', borderRadius: 4, paddingHorizontal: 10, marginBottom: 10, shadowColor: '#000', color: '#000000', backgroundColor: '#FFFFFF', shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.3,  shadowRadius: 4, elevation: 5,  fontFamily: 'sans-serif', },
 
-  input: {
-    width: '100%',
-    height: 40,
-    backgroundColor: '#fff',
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    marginBottom: 10,
-    shadowColor: '#000',
-    color: '#000000',
-    backgroundColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
-    fontFamily: 'sans-serif',
-  },
-  mobileInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-    borderRadius: 4,
-    backgroundColor: '#fff',
-    height: 40,
-    width: '100%',
-    paddingHorizontal: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  icon: {
-    marginRight: 10,
-  },
-  inputWithIcon: {
-    width: '100%',
-    height: 40,
+  mobileInputContainer: { flexDirection: 'row', alignItems: 'center',  marginBottom: 10, borderRadius: 4, backgroundColor: '#fff', height: 40, width: '100%',
+        paddingHorizontal: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 4,  elevation: 5 },
 
-  },
+  icon: { marginRight: 10  },
+  inputWithIcon: { width: '100%', height: 40 },
   loginButton: {
     width: '100%',
     minHeight: 40,
     lineHeight: 22,
-    backgroundColor: '#f37e20',
+    backgroundColor: '#faa11d',
     borderRadius: 5,
     justifyContent: 'center',
     alignItems: 'center',
@@ -876,7 +661,7 @@ const styles = StyleSheet.create({
   rowButton: {
     flex: 1,
     height: 40,
-    backgroundColor: '#f37e20',
+    backgroundColor: '#faa11d',
     borderRadius: 5,
     justifyContent: 'center',
     alignItems: 'center',
@@ -912,7 +697,20 @@ const styles = StyleSheet.create({
     height: '100%',
     color: '#000',
     fontFamily: 'sans-serif',
-    paddingVertical: 0,   
+    paddingVertical: 0,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    //marginBottom: 12,
+    paddingVertical: 4,
+  },
+  backButtonText: {
+    marginLeft: 6,
+    fontSize: 15,
+    color: '#fdfeff',
+    fontWeight: '600',
   },
 
 });

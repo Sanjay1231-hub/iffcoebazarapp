@@ -1,0 +1,143 @@
+const FACE_HTML = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <style>
+        body { margin:0; overflow:hidden; background:black; font-family: sans-serif; }
+        video, canvas { position:absolute; width:100%; height:100%; object-fit:cover; transform: scaleX(-1); }
+        #overlay {
+            position:absolute; border:4px solid #00ff00; border-radius:50%;
+            width:70%; height:60%; top:20%; left:15%; box-sizing: border-box;
+        }
+        #text {
+            position:absolute; bottom:40px; width:100%; text-align:center;
+            color:white; font-size:20px; font-weight:bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <video id="video" autoplay playsinline></video>
+    <div id="overlay"></div>
+    <div id="text">Initializing...</div>
+
+    <script>
+        const video = document.getElementById("video");
+        const text = document.getElementById("text");
+
+        let blinkCount = 0;
+        let requiredBlinks = Math.floor(Math.random() * 2) + 1; // 1 or 2 blinks is better for UX
+        let eyeClosed = false;
+        let captured = false;
+
+        // Better EAR thresholds
+        const BLINK_THRESHOLD = 0.20; // Lowered for better accuracy
+        const OPEN_THRESHOLD = 0.25;
+
+        function sendMessage(data) {
+            if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(data));
+        }
+
+        function distance(a, b) {
+            return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2));
+        }
+
+        function calculateEAR(landmarks, eyeIndices) {
+            // eyeIndices order: [left, top1, top2, right, bottom1, bottom2]
+            const v1 = distance(landmarks[eyeIndices[1]], landmarks[eyeIndices[5]]);
+            const v2 = distance(landmarks[eyeIndices[2]], landmarks[eyeIndices[4]]);
+            const h = distance(landmarks[eyeIndices[0]], landmarks[eyeIndices[3]]);
+            return (v1 + v2) / (2.0 * h);
+        }
+
+        // Standard Mediapipe Eye Indices
+        const LEFT_EYE = [33, 160, 158, 133, 153, 144];
+        const RIGHT_EYE = [362, 385, 387, 263, 373, 380];
+
+        const faceMesh = new FaceMesh({
+             locateFile: (file) => {
+              return "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/" + file;
+            }
+        });
+
+        faceMesh.setOptions({
+            maxNumFaces: 1,
+            refineLandmarks: true, // CRITICAL: This enables detailed eyelid tracking
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        faceMesh.onResults((results) => {
+            if (captured) return;
+
+            if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+                text.innerHTML = "Center your face in the circle";
+                return;
+            }
+
+            const landmarks = results.multiFaceLandmarks[0];
+            const leftEAR = calculateEAR(landmarks, LEFT_EYE);
+            const rightEAR = calculateEAR(landmarks, RIGHT_EYE);
+            const avgEAR = (leftEAR + rightEAR) / 2;
+
+            // Debug log (optional: remove in production)
+            // text.innerHTML = "EAR: " + avgEAR.toFixed(2);
+
+            if (avgEAR < BLINK_THRESHOLD) {
+                eyeClosed = true;
+            } else if (avgEAR > OPEN_THRESHOLD && eyeClosed) {
+                blinkCount++;
+                eyeClosed = false;
+                text.innerHTML = "Blinks: " + blinkCount + " / " + requiredBlinks;
+            } else if (!eyeClosed) {
+                text.innerHTML = "Blink " + requiredBlinks + " times";
+            }
+
+            if (blinkCount >= requiredBlinks) {
+                capture();
+            }
+        });
+
+        function capture() {
+            if (captured) return;
+            captured = true;
+            text.innerHTML = "Liveness Passed ✅";
+            
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext("2d");
+            // Mirror back for the saved image
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0);
+
+            sendMessage({
+                type: "SUCCESS",
+                image: canvas.toDataURL("image/jpeg", 0.7)
+            });
+        }
+
+        async function init() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user", width: 640, height: 480 },
+                    audio: false
+                });
+                video.srcObject = stream;
+                const camera = new Camera(video, {
+                    onFrame: async () => { await faceMesh.send({ image: video }); },
+                    width: 640, height: 480
+                });
+                camera.start();
+            } catch (err) {
+                text.innerHTML = "Camera error: " + err.message;
+            }
+        }
+        init();
+    </script>
+</body>
+</html>
+`;

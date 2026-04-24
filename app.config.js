@@ -1,17 +1,14 @@
 export default {
   expo: {    
-    name: "IffcoEbazar",   
-    //name: "Iffco Ebazar App",   
-    slug: "ReactProjectApp",
-    //slug: "ebzbazarsoftapp",
-    scheme: "exp+iffcoebazar",
-    //scheme: "exp+ebzbazarsoftapp",
-    version: "1.0.4",
+    name: "IeBL Attendance",
+    slug: "ebazarattendance",
+    scheme: "exp+ebazarattendance",
+    version: "1.0.1",
     owner: "ebazartesting",
-    //owner: "iffcoebazaritapp",
     icon: "./assets/icon01.png",
     entryPoint: "./App.js",
-    userInterfaceStyle: "light",    
+    userInterfaceStyle: "light",   
+    newArchEnabled: true, 
     // --- JavaScript Engine Configuration (Disabling Hermes) ---
     // This top-level setting applies to both platforms
     // and is crucial for EAS build to respect the change.
@@ -30,16 +27,21 @@ export default {
       "./plugins/withHermesFix.js",
       "expo-dev-client",
       "expo-notifications",
-      "expo-font",
-    ],
+      "expo-font",   
+      "expo-secure-store",  
+      // "expo-camera",
+      // {
+      //   "cameraPermission": "Allow IeBL Attendance to access your camera for face registration and attendance."
+      // }     
+    ], 
 
     // --- Updates and Runtime ---
     runtimeVersion: {
       policy: "appVersion"
     },
     updates: {
-      url: "https://u.expo.dev/c3c8075c-04e3-47e1-b58c-19f17cf4c14d",
-      //url: "https://u.expo.dev/8ac27d53-267f-451b-87b7-28c1ac75e2f1",
+     // url: "https://u.expo.dev/bfc3c00c-a692-4938-88e2-d2bbe4aff7a6",
+      url: "https://u.expo.dev/918841fb-b3b1-4edb-a2aa-2435c64c2688",
       enabled: true,
       checkAutomatically: "ON_LOAD",
       fallbackToCacheTimeout: 0,
@@ -49,12 +51,12 @@ export default {
     ios: {
       usesAppleSignIn: true,
       supportsTablet: true,
-      bundleIdentifier: "com.iffcoebazar.ebazar",
-      //bundleIdentifier: "com.iffcoebazar.bazarsoft",
-      buildNumber: "1.0.4",
+      bundleIdentifier: "com.iffcoebazar.attendance",
+      buildNumber: "1.0.1",
       infoPlist: {
         NSLocationWhenInUseUsageDescription: "We need your location to show nearby places",
         NSLocationAlwaysUsageDescription: "We need your location for continuous tracking",
+        NSCameraUsageDescription: "Camera required for liveness verification",
         UIBackgroundModes: ["remote-notification"],
         NSMicrophoneUsageDescription: "This app needs access to your microphone for voice recognition.",
       },
@@ -66,11 +68,8 @@ export default {
       compileSdkVersion: 35,
       targetSdkVersion: 35,
       minSdkVersion: 24,
-      versionCode: 22,
-      //versionCode: 1,
-      package: "com.iffcoebazar.ebazar",
-      //package: "com.iffcoebazar.bazarsoft",
-
+      versionCode: 8,
+      package: "com.iffcoebazar.attendance",
       // **NOTE:** You don't need to repeat jsEngine/hermes here since it's set at the top level, 
       // but keeping it for redundancy doesn't hurt.
       jsEngine: "jsc", // Redundant but explicit confirmation
@@ -78,12 +77,18 @@ export default {
 
      
       permissions: [
-        "INTERNET",
-        "RECORD_AUDIO",
+        "INTERNET",        
         "POST_NOTIFICATIONS",
         "VIBRATE",
-        "CAMERA"
+        "CAMERA",      
+        "ACCESS_FINE_LOCATION",
       ],
+      blockedPermissions: [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.RECORD_AUDIO"
+      ],
+      hardwareAccelerated: true,
 
       webView: {
         geolocationEnabled: true
@@ -117,14 +122,23 @@ export default {
 
     // --- Extra Configuration ---
     extra: {
-      //apiUrl: process.env.API_URL || 'https://mappws.iffco.coop/ebazarapi',
       apiUrl: process.env.API_URL || 'https://ebazarapi.iffco.in/API',
+      faceKey: process.env.FACE_KEY,
+      faceSecret: process.env.FACE_SECRET,
       eas: {
-        projectId: "c3c8075c-04e3-47e1-b58c-19f17cf4c14d"
-        //projectId: "8ac27d53-267f-451b-87b7-28c1ac75e2f1"
+        // projectId: "bfc3c00c-a692-4938-88e2-d2bbe4aff7a6"
+        projectId: "918841fb-b3b1-4edb-a2aa-2435c64c2688"
       },
+    //   {
+    //     "faceset_token": "c10e52b9153811476f0560476d550037",
+    //     "time_used": 157,
+    //     "face_count": 0,
+    //     "face_added": 0,
+    //     "request_id": "1775557921,263c5f46-36c5-4e29-8fe1-5f144906fb89",
+    //     "outer_id": "IFFCO_ATTENDANCE",
+    //     "failure_detail": []
+    // }
     },
-
     // --- Doctor Configuration ---
     doctor: {
       reactNativeDirectoryCheck: {

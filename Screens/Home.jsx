@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert  } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, AntDesign } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const HomeButton = ({ onPress, children, icon }) => (
   <TouchableOpacity onPress={onPress} style={styles.button}>  
     <View style={styles.content}>      
-        {icon && <Ionicons  name={icon} size={24} style={styles.icon} />}      
+        {icon && <AntDesign  name={icon} size={24} style={styles.icon} />}      
         {children} 
     </View>    
   </TouchableOpacity>
@@ -58,252 +58,91 @@ function Home() {
       <View style={styles.HeadingContainer}>
         <View style={styles.HeadingText}>
           <View style={styles.line} />
-            <Text style={styles.text}>General / WorkFlow</Text>
+            <Text style={styles.text}>Attendance Dashboard</Text>
         </View>        
       </View>
 
       <View style={styles.buttonContainer}>    
         <View style={styles.buttonGrid}>        
-          <View style={styles.containerbutton}>   
-            <HomeButton onPress={() => navigateToScreen("EmployeeDirectory")} icon="book-outline" >          
-            </HomeButton>
-            <Text style={styles.buttonText}>Employees Directory</Text>
-          </View> 
+          
 
-          {(rolesForODApply.includes(loggedEmpRole)) && (
-            <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("ODApply")} title="ODApply" icon="calendar-clear-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>OD Apply</Text>
-            </View> 
-          )}
-
-          {(rolesForODApply.includes(loggedEmpRole)) && (
-            <View style={styles.containerbutton}>        
-              <HomeButton onPress={() => navigateToScreen("LeaveApply")} title="LeaveApply" icon="calendar-outline">    
-              </HomeButton>
-              <Text style={styles.buttonText}>Leave Apply</Text>
-            </View>
-          )}
-
-          {(rolesForODApply.includes(loggedEmpRole)) && (            
-            <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("SalarySlip")} title="SalarySlip" icon="document-text-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Salary Slip</Text>
-            </View> 
-          )}
-
-          {/* {rolesForApproval.includes(loggedEmpRole)  && loggedUser !== "108842" && (
-            <View style={styles.containerbutton}>
-            <HomeButton onPress={() => navigateToScreen("ODApproval")} title="ODApproval" icon="bookmark-outline">
-            </HomeButton>
-            <Text style={styles.buttonText}>OD Approval</Text>
-          </View>
-          )}        
-
-          {rolesForApproval.includes(loggedEmpRole)  && loggedUser !== "108842" && (
-            <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("LeaveApproval")} title="LeaveApproval" icon="flag-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Leave Approval</Text>
-            </View>
-          )}         
-
-          {rolesForApproval.includes(loggedEmpRole)  && loggedUser !== "108842" && (
-            <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("TourApproval")} title="TourApproval" icon="recording-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Tour Approval</Text>
-            </View>
-          )}       */}
-
-          {rolesForODApply.includes(loggedEmpRole) && (
-            <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("LeaveWithoutPay")} title="LeaveWithoutPay" icon="calendar-number-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>LWP Apply</Text>
-            </View>  
-          )}          
-
-          {rolesForODApply.includes(loggedEmpRole) && (
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
              <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("IDorITGICard")} title="IDorITGICard" icon="id-card-outline">
+              <HomeButton onPress={() => navigateToScreen("LocationScreen")} title="LocationScreen" icon="robot">
               </HomeButton>
-              <Text style={styles.buttonText}>ID/ITGI Card</Text>
+              <Text style={styles.buttonText}>Register Your Face</Text>
             </View>
-          )}            
-
-          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+          )}  
+      
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
              <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("PunchInOutLocation")} title="PunchInOutLocation" icon="location-outline">
+              <HomeButton onPress={() => navigateToScreen("LiveAttendence")} title="LiveAttendence" icon="clock-circle">
               </HomeButton>
-              <Text style={styles.buttonText}>Punch In/Out</Text>
+              <Text style={styles.buttonText}>Punch Attendance</Text>
             </View>
           )}  
 
+          
 
-          {/* {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
              <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("TrackLocation")} title="TrackLocation" icon="location-outline">
+              <HomeButton onPress={() => navigateToScreen("AzLocationScreen")} title="AzLocationScreen" icon="audit">
               </HomeButton>
-              <Text style={styles.buttonText}>TrackLocation</Text>
+              <Text style={styles.buttonText}>Register Azureperson</Text>
+            </View>
+          )}  
+
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("PunchAttendanceScreen")} title="PunchAttendanceScreen" icon="eye">
+              </HomeButton>
+              <Text style={styles.buttonText}>AzurePunch Attendance</Text>
+            </View>
+          )}  
+
+           {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("AttendanceHistory")} title="Attendance History" icon="history">
+              </HomeButton>
+              <Text style={styles.buttonText}>Attendance History</Text>
+            </View>
+          )} 
+
+
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("FacesetLocationScreen")} title="FacesetLocationScreen" icon="cloud-upload">
+              </HomeButton>
+              <Text style={styles.buttonText}>Register FaceSet</Text>
+            </View>
+          )}  
+
+          {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("FacesetLiveAttendence")} title="FacesetLiveAttendence" icon="environment">
+              </HomeButton>
+              <Text style={styles.buttonText}>Mark Attendance</Text>
+            </View>
+          )}  
+
+          {/* {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
+             <View style={styles.containerbutton}>
+              <HomeButton onPress={() => navigateToScreen("AIAgentScreen")} title="AIAgentScreen" icon="environment">
+              </HomeButton>
+              <Text style={styles.buttonText}>AI Agent Screen</Text>
             </View>
           )}   */}
-         
 
-          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
+          {/* {rolesForODApply.includes(loggedEmpRole) && loggedEmpRole == "HO" && (
              <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("PunchScreen")} title="PunchScreen" icon="location-outline">
+              <HomeButton onPress={() => navigateToScreen("AttendanceHistoryScreen")} title="Attendance History Screen" icon="book">
               </HomeButton>
-              <Text style={styles.buttonText}>Register Face</Text>
+              <Text style={styles.buttonText}>Attendance History</Text>
             </View>
-          )}  
-         
+          )}   */}
 
-          {rolesForODApply.includes(loggedEmpRole) && loggedUser == "910885" && (
-             <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("LocationScreen")} title="LocationScreen" icon="location-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Register Yourself</Text>
-            </View>
-          )}  
-         
         
         </View> 
-      </View>
-
-      {rolesForBazarSoft.includes(loggedEmpRole)  && (
-        <View style={styles.HeadingContainer}>
-          <View style={styles.HeadingText}>
-            <View style={styles.line} />
-            <Text style={styles.text}>BazarSoft</Text>
-          </View>        
-        </View> 
-      )} 
-
-      {rolesForBazarSoft.includes(loggedEmpRole)  &&  (
-          <View style={styles.buttonContainer}>  
-          <View style={styles.buttonGrid}>
-
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("CashDepositStore")} title="CashDepositStore" icon="cash-outline">                           
-                </HomeButton>
-                <Text style={styles.buttonText}>Cash Deposit</Text>
-              </View>
-            )}    
-
-             {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("CashDepositApproval")} title="Cash Deposite Approval Screen" icon="checkmark-done-outline">      
-                </HomeButton>
-                <Text style={styles.buttonText}>Cash Approval</Text>
-              </View>
-            )}        
-            
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("Recieving")} title="Recieving" icon="briefcase-outline">           
-                </HomeButton>
-                <Text style={styles.buttonText}>Receiving</Text>
-              </View>
-            )} 
-
-            {rolesForBazarSoft.includes(loggedEmpRole) &&  (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("Invoicing")} title="Invoicing" icon="receipt-outline">           
-                </HomeButton>
-                <Text style={styles.buttonText}>Invoicing</Text>
-              </View> 
-            )} 
-
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("AddCustomer")} title="AddCustomer" icon="person-add-outline">    
-                </HomeButton>
-                <Text style={styles.buttonText}>Add Customer</Text>
-              </View>
-            )}  
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("CustomerImageManager")} title="Add Customer Image" icon="camera-outline">    
-                </HomeButton>
-                <Text style={styles.buttonText}>Customer Image</Text>
-              </View>
-            )}  
-
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("ImprestSettlementStore")} title="ImprestSettlementStore" icon="nuclear-outline">   
-                </HomeButton>
-                <Text style={styles.buttonText}>Imprest</Text>
-              </View> 
-            )}               
-
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("FarmerMeetingTarget")}  title="FarmerMeetingTarget" icon="people-outline">    
-                </HomeButton>
-                <Text style={styles.buttonText}>Farmers Meeting</Text>
-              </View>
-            )}  
-
-            {rolesForBazarSoft.includes(loggedEmpRole) && (
-              <View style={styles.containerbutton}>
-                <HomeButton onPress={() => navigateToScreen("IndentScreen")}  title="Indent" icon="reader-outline">    
-                </HomeButton>
-                <Text style={styles.buttonText}>Indent</Text>
-              </View>
-            )}
-
-             {/* {rolesForODApply.includes(loggedEmpRole) && (
-             <View style={styles.containerbutton}>
-              <HomeButton onPress={() => navigateToScreen("PartyLedgerReport")} title="PartyLedgerReport" icon="document-text-outline">
-              </HomeButton>
-              <Text style={styles.buttonText}>Party Ledger</Text>
-            </View>
-          )}     */}
-            
-          </View>
-        </View>
-      )} 
-     
-
-      <View style={styles.HeadingContainer}>
-        <View style={styles.HeadingText}>
-          <View style={styles.line} />
-          <Text style={styles.text}>Dashboard</Text>
-        </View>        
-      </View>
-
-      <View style={styles.buttonContainer}>
-        <View style={styles.buttonGrid}>
-          <View style={styles.containerbutton}>
-            <HomeButton onPress={() => navigateToScreen("OverDue")} title="OverDue" icon="logo-stackoverflow">    
-            </HomeButton>
-            <Text style={styles.buttonText}>Overdue</Text>
-          </View> 
-
-          <View style={styles.containerbutton}>        
-            <HomeButton onPress={() => navigateToScreen("SalesAnalysis")}  title="SalesAnalysis" icon="bar-chart-outline">    
-            </HomeButton>
-            <Text style={styles.buttonText}>Sales</Text>
-          </View>
-
-          <View style={styles.containerbutton}>
-            <HomeButton onPress={() => navigateToScreen("StoreMaster")}  title="StoreMaster" icon="server-outline">    
-            </HomeButton>
-            <Text style={styles.buttonText}>Master</Text>
-          </View>  
-
-          {/* <View style={styles.containerbutton}>
-            <HomeButton onPress={() => navigateToScreen("SegmentWiseProfit")}  title="SegmentWiseProfit" icon="analytics-outline">    
-            </HomeButton>
-            <Text style={styles.buttonText}>Segment Wise Profit</Text>
-          </View> */}
-          
-        </View>
       </View>
 
     </ScrollView>  

@@ -1,9 +1,10 @@
 import { setStatusBarTranslucent, setStatusBarStyle } from 'expo-status-bar';
 import 'react-native-gesture-handler';
 import { AppState, TouchableWithoutFeedback, Keyboard, TouchableOpacity, Platform, View, Text, StatusBar, Button, Alert } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import Constants from 'expo-constants';
+import { API_URL } from "@env";
 import AppNavigator from './AppNavigator';
 import LoginPage from './Screens/LoginPage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -67,7 +68,8 @@ const App = () => {
     resetTimer(); // Reset the logout timer on login
 
     // Save token only after login is confirmed
-    if (isLoggedIn && expoPushToken) {
+    // Alert.alert("expo token while saving", expoPushToken);
+    if (expoPushToken) {
       await saveTokenToBackend(expoPushToken);
     }
 
@@ -246,31 +248,54 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
 
+  useEffect(() => {
+    const restoreSessionAndSyncToken = async () => {
+      const storedUser = await AsyncStorage.getItem('username');
+
+      //Alert.alert("expotoken is", expoPushToken);
+
+      if (storedUser && expoPushToken) {
+        setIsLoggedIn(true);
+        await saveTokenToBackend(expoPushToken);
+      }
+    };
+
+    restoreSessionAndSyncToken();
+  }, [expoPushToken]);
+
 
   const saveTokenToBackend = async (token) => {
+    
     if (!token) return;
 
+    // const loggedUser = await AsyncStorage.getItem('username');
+    // if (!loggedUser) {
+    //   setTimeout(() => saveTokenToBackend(token), 2000);
+    //   return;
+    // }
+     const appId = Constants.expoConfig.android?.package;
+
     const loggedUser = await AsyncStorage.getItem('username');
-    if (!loggedUser) {
-      setTimeout(() => saveTokenToBackend(token), 2000);
-      return;
-    }
+    if (!loggedUser) return;
 
     try {
-      const lastToken = await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
-      if (lastToken === token) return; // Already sent
+      //const lastToken = await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
+      //if (lastToken === token) return; // Already sent
 
       const payload = {
         inApiParameters: [
           { label: 'P_PERSONAL_NO', value: loggedUser },
           { label: 'P_DEVICE_TOKEN', value: token },
           { label: 'P_DEVICE_TYPE', value: Platform.OS === 'android' ? 'ANDROID' : 'IOS' },
+          { label: 'P_APP_CD', value: appId },
         ],
         apiId: '50',
         token: 'IEBL0001',
-      };
+      };     
 
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
+      // Alert.alert("Save Expo token payload:", JSON.stringify(payload));
+
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -309,10 +334,6 @@ useEffect(() => {
       //           }
 
       await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
-
-
-       //Alert.alert("Token successfully saved.", token);
-      //console.log('Token successfully saved:', token);
     } catch (error) {
       //console.log('Error saving token:', error);
     }
@@ -320,9 +341,18 @@ useEffect(() => {
 
   const saveLoginDetailsToBackend = async () => {
     try {
-        // 🔹 Get required values
-      const storeCode = await AsyncStorage.getItem('officeCode');
+        // 🔹 Get required values     
       const personalNo = await AsyncStorage.getItem('username');
+       if (!personalNo) {
+        setAlert({
+          visible: true,
+          title: "Session Expired",
+          message: "Please login again",
+          type: "error"
+        });
+        return;
+      }
+      const storeCode = await AsyncStorage.getItem('officeCode');
       const mobileNo = await AsyncStorage.getItem('mobilleNo');
 
       if (!storeCode || !personalNo) return;     
@@ -332,7 +362,7 @@ useEffect(() => {
       // if (alreadySent === 'YES') return;
 
       const appVersion = Constants.expoConfig?.version ?? '1.0.0';
-
+      const appId = Constants.expoConfig.android?.package;
       const appVersionCode = Constants.expoConfig?.android?.versionCode?.toString() ?? '1';
 
       const payload = {
@@ -345,10 +375,14 @@ useEffect(() => {
           { label: 'P_MOBILE_NO', value: mobileNo || '' },
           { label: 'P_APP_VERSION', value: appVersion },
           { label: 'P_APP_VERSION_CD', value: appVersionCode },
+          //{ label: 'P_APP_CD', value: "EBAPP03" },
+          { label: 'P_APP_CD', value: appId },
+          { label: 'P_STATUS', value: "S" },
+          { label: 'P_LOGIN_LOG', value: "Login Successfully" },
         ],
       };
 
-      const response = await fetch('https://ebazarapi.iffco.in/API', {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -388,7 +422,7 @@ useEffect(() => {
             </TouchableOpacity>
           )}
       
-          <CheckAppUpdate />
+          {/* <CheckAppUpdate /> */}
 
           <AlertWithIcon
             visible={alert.visible}
@@ -405,5 +439,3 @@ useEffect(() => {
 };
 
 export default App;
-
-

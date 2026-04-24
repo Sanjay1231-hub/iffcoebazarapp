@@ -15,9 +15,7 @@ const LoginUserType = ({ selectedValue = 'IEBL', onValueChange = () => {} }) => 
   const [modalVisible, setModalVisible] = useState(false);
   const [alert, setAlert] = useState({ visible: false, title: "", message: "", type: "" });
   const options = [    
-    { label: 'IEBL Employee', value: 'IEBL' },
-    { label: 'IFFCO Employee', value: 'IFFCO' },
-    { label: 'Franchise / BA', value: 'FRANCHISES' },
+    { label: 'IEBL Employee', value: 'IEBL' },  
     { label: 'Others', value: 'OTHERS' }
   ];
 

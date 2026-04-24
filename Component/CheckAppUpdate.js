@@ -9,18 +9,22 @@ import {
   BackHandler,
   Platform,
 } from 'react-native';
+import { API_URL } from "@env";
 import Constants from 'expo-constants';
+
 
 const CheckAppUpdate = () => {
   const [visible, setVisible] = useState(false);
   const [updateType, setUpdateType] = useState('optional'); // force | optional
   const [storeUrl, setStoreUrl] = useState('');
-   const API_BASE_URL = process.env.API_URL || 'https://ebazarapi.iffco.in/API';
+   const API_BASE_URL = API_URL; 
 
   const checkStoreUpdate = async () => {
     try {
         const installedVersionCode =
         Constants.expoConfig?.android?.versionCode ?? 0;
+
+        const appId = Constants.expoConfig.android?.package;
 
         const postData = {
         token: 'IEBL0001',
@@ -43,7 +47,7 @@ const CheckAppUpdate = () => {
 
         const result = await response.json();
         //console.log('installed Version:', installedVersionCode);
-          //console.log('API parsed response:', result);
+         // console.log('API parsed response:', result);
 
         // ✅ Extract data from output array
         const output = result.output;
@@ -52,14 +56,25 @@ const CheckAppUpdate = () => {
         throw new Error('Unexpected API format: output is empty');
         }
 
-        const latestVersionCode = Number(output[0].LATEST_VERSION_CD);
-        const minVersionCode = Number(output[0].MIN_VERSION_CD);
+        // 🔎 Find record matching installed app
+        const appConfig = output.find(
+          item =>
+            item.PLATFORM === 'ANDROID' &&
+            item.PKG_NAME === appId
+        );
 
-           //console.log('API minVersionCode response:', minVersionCode);
-             //console.log('API latestVersionCode response:', latestVersionCode);
-             //console.log('API installedVersionCode response:', installedVersionCode);
+        if (!appConfig) {
+          return;
+        }
 
-        const appId = Constants.expoConfig.android?.package;
+        const latestVersionCode = Number(appConfig.LATEST_VERSION_CD);
+        const minVersionCode = Number(appConfig.MIN_VERSION_CD);
+
+          //  console.log('API minVersionCode response:', minVersionCode);
+          //    console.log('API latestVersionCode response:', latestVersionCode);
+          //    console.log('API installedVersionCode response:', installedVersionCode);
+          //    console.log('API installedVersionCode response:', appConfig.LATEST_VERSION_CD);
+        
         const playStoreUrl = `https://play.google.com/store/apps/details?id=${appId}`;
 
         if (installedVersionCode < minVersionCode) {

@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:812907687125:android:dc52ab272e780367ad465c",
+        "android_client_info": {
+          "package_name": "com.iffcoebazar.attendance"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvaxfSQq4OdzTVEZf1DlggBvFFiCIUC6I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:812907687125:android:4d7858e2c0d95847ad465c",
         "android_client_info": {
           "package_name": "com.iffcoebazar.bazarsoft"
@@ -86,6 +105,25 @@
         "mobilesdk_app_id": "1:812907687125:android:a154f9a4b87edfc0ad465c",
         "android_client_info": {
           "package_name": "com.iffcoebazar.ebazar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvaxfSQq4OdzTVEZf1DlggBvFFiCIUC6I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:812907687125:android:7339a5a8ed7ca282ad465c",
+        "android_client_info": {
+          "package_name": "com.iffcoebazar.facelite"
         }
       },
       "oauth_client": [],
